@@ -7,7 +7,7 @@
 <p align="center"><em>Catch the web's tide outside your vault. Keep only what lasts.</em><br>Eine Local-first-Lesewerkbank für RSS, YouTube, Podcasts und Web-Clips in Obsidian. Roh-Feeds bleiben in einem isolierten Pool; nur die Markierungen, Lesekarten und Themen-Wiki-Notizen, die du bewusst auswählst, landen in deinem Vault.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v1.0.0-22615c" alt="Version: v1.0.0">
+  <img src="https://img.shields.io/badge/version-v1.0.1-22615c" alt="Version: v1.0.1">
   <img src="https://img.shields.io/badge/Obsidian-desktop%201.13%2B-7454aa" alt="Obsidian: Desktop ≥ 1.13">
   <img src="https://img.shields.io/badge/backend-none%20required-2c5d63" alt="Kein Backend erforderlich">
   <img src="https://img.shields.io/badge/license-MIT-4c6c6c" alt="Lizenz: MIT">
@@ -100,7 +100,7 @@ Du entscheidest, was aktiv ist – kein Cloud-Zwang, kein Lock-in, keine Telemet
 
 Für die meisten Nutzer ist der Companion-Dienst in v1.0.0 nicht mehr nötig. Nutze ihn nur, wenn du unbeaufsichtigtes Polling bei geschlossenem Obsidian, Bilibili RSSHub, serverseitige PDF-Extraktion oder X-Suche benötigst:
 
-1. Lade das [1.0.0-Quellcode-ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip) herunter und starte mit **Node.js 22.13+**:
+1. Lade das [1.0.1-Quellcode-ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.1.zip) herunter und starte mit **Node.js 22.13+**:
 
    ```sh
    npm ci

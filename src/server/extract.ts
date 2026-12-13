@@ -82,7 +82,10 @@ export function extractHtml(html: string, options: ExtractOptions = {}): Materia
     }
   }
   const converter = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' });
-  const articleHtml = article ? Array.from(article.childNodes).map(node => node.toString()).join('') : '';
+  const articleHtml = article ? Array.from(article.childNodes, node => {
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- LinkeDOM's nodes implement HTML serialization through toString().
+    return node.toString();
+  }).join('') : '';
   const body = articleHtml ? converter.turndown(articleHtml).trim() : '';
   const hasBody = body.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[\s\p{Cf}]/gu, '').length > 0;
   if (article?.querySelector('img')) gaps.push('图片保留远程链接，尚未下载或进行图像理解；离线阅读图片可能不可用。');

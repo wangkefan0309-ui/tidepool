@@ -5,6 +5,7 @@ import { checkReadingPath, hash, stateSchema } from '../core/model';
 import { knowledgeExtraction } from '../core/knowledge';
 import { bodyFromReadingNote } from '../core/library';
 import { assembleItem, checkBodyPath, poolIndexSchema } from '../core/pool-storage';
+import { field } from '../core/structured';
 import { DiskArchive, contains, safeChain } from './disk-archive';
 
 const digest=z.string().regex(/^[a-f0-9]{64}$/);
@@ -35,8 +36,8 @@ export async function copyVaultCorpus(vault:string, root:string, archive:DiskArc
   };
   const initial = await read(index);
   await walk(source,root);
-  const raw = JSON.parse(initial.toString('utf8'));
-  const state = raw?.schema === 2 ? poolIndexSchema.parse(raw) : stateSchema.parse(raw);
+  const raw: unknown = JSON.parse(initial.toString('utf8'));
+  const state = field(raw, 'schema') === 2 ? poolIndexSchema.parse(raw) : stateSchema.parse(raw);
   const materials=[...state.items,...state.trash.map(entry=>entry.item)];
   const expected=(logical:string,sha?:string)=>{
     checkReadingPath(root,logical);

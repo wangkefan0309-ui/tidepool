@@ -149,7 +149,7 @@ export class SocialDataDiscovery {
         } catch { request.status='unknown'; warnings.push('X成功HTTP响应无法核验计费数量，保留费用预留，本月停止检索'); await this.save(state); break; }
         await this.save(state,[{path:`socialdata/receipts/${request.id}.json`,json}]);
         groups.push(await tweetCandidates(json,query,now.toISOString()));
-        if (request.returned! > RESERVE / PRICE) { warnings.push('X返回数量超过单次预留；已记录实际返回量并停止后续请求'); break; }
+        if (request.returned > RESERVE / PRICE) { warnings.push('X返回数量超过单次预留；已记录实际返回量并停止后续请求'); break; }
       }
       batch.result=searchResultSchema.parse({candidates:this.balance(groups,batch.personal?24:9),warnings:warnings.slice(0,8),snapshots:[],credits:0}); batch.status='completed'; await this.save(state);
       return this.result(state,batch,false);

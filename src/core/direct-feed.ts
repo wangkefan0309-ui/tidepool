@@ -2,6 +2,7 @@ import { canonicalIdentity } from './model';
 import { assertSafeUrl, DirectFetchError } from './direct-fetch';
 import { escapeHtml, htmlMarkdown, htmlText } from './direct-html';
 import { parseFeedXml, parseFeedXmlAsync, xmlText, type FeedXmlContent, type FeedXmlNode } from './direct-xml';
+import { scheduleTimeout } from './timers';
 
 export type DirectSourceKind = 'rss' | 'youtube' | 'podcast' | 'reddit' | 'wechat-rss';
 
@@ -236,7 +237,7 @@ export async function parseDirectFeedAsync(xml: string, feedUrl: string, hintKin
   const items: ParsedFeedItem[] = [];
   const batchSize = 8;
   for (let start = 0; start < selected.length; start += batchSize) {
-    if (start > 0) await new Promise<void>(resolve => setTimeout(resolve, 0));
+    if (start > 0) await new Promise<void>(resolve => { scheduleTimeout(resolve, 0); });
     for (const entry of selected.slice(start, start + batchSize)) items.push(readEntry(entry, atom, feed.kind));
   }
   return { ...feed, items };

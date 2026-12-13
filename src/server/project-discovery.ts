@@ -43,7 +43,8 @@ export async function searchProjects(input: unknown, transport: SearchTransport 
     ...[...observations.values()].filter(lead => !excluded.has(lead.repository.toLowerCase())).slice(0, 3)
       .map(async lead => [githubRepository.parse(await github('/repos/' + lead.repository))]),
     ...queries.map(async q => {
-      const path = '/search/repositories?' + new URLSearchParams({ q, sort: 'stars', order: 'desc', per_page: '18' });
+      const query = new URLSearchParams({ q, sort: 'stars', order: 'desc', per_page: '18' });
+      const path = '/search/repositories?' + query.toString();
       return searchPage.parse(await github(path)).items.flatMap(item => {
         const parsed = githubRepository.safeParse(item);
         return parsed.success ? [parsed.data] : [];

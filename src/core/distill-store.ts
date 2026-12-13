@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { FileStore } from './model';
 import { computeContentHash, type ReadingCardDraft } from './reading-card';
+import { toError } from './structured';
 import type { WikiFusionPlan } from './wiki-fusion';
 import { WorkbenchState } from './workbench-state';
 
@@ -352,7 +353,7 @@ export class DistillStore {
         break;
       }
     }
-    throw lastError ?? new Error('Unable to write fallback card checkpoint.');
+    throw toError(lastError ?? new Error('Unable to write fallback card checkpoint.'));
   }
 
   private async removeFallbackCards(
@@ -431,7 +432,7 @@ export class DistillStore {
         break;
       }
     }
-    throw lastError ?? new Error('Unable to write fallback Wiki plan checkpoint.');
+    throw toError(lastError ?? new Error('Unable to write fallback Wiki plan checkpoint.'));
   }
 
   private async upsertFallbackWikiTombstone(key: string, tombstone: WikiTombstone): Promise<void> {
@@ -469,7 +470,7 @@ export class DistillStore {
         break;
       }
     }
-    throw lastError ?? new Error('Unable to write fallback Wiki tombstone.');
+    throw toError(lastError ?? new Error('Unable to write fallback Wiki tombstone.'));
   }
 
   private async removeFallbackWikis(
@@ -532,15 +533,15 @@ export class DistillStore {
         const flushed = await this.state.update(s => {
           const active = s.attempts.find(a => a.key === key && a.kind === 'card');
           const cur = s.cards.find(c => c.key === key);
-          if (active && active.id === memCard!.attemptId) {
+          if (active && active.id === memCard.attemptId) {
             const remainingPlans = s.wikiPlans.filter(w => w.key !== key);
-            s.cards = trimPersistedCards([...s.cards.filter(c => c.key !== key), memCard!], this.protectedCardKeys(s, remainingPlans));
+            s.cards = trimPersistedCards([...s.cards.filter(c => c.key !== key), memCard], this.protectedCardKeys(s, remainingPlans));
             s.wikiPlans = remainingPlans;
-            s.attempts = s.attempts.filter(a => !(a.key === key && a.kind === 'card' && a.id === memCard!.attemptId));
+            s.attempts = s.attempts.filter(a => !(a.key === key && a.kind === 'card' && a.id === memCard.attemptId));
             return true;
           }
-          if (cur && cur.attemptId === memCard!.attemptId && isBetterCandidate(memCard!, cur, cardProgressRank)) {
-            s.cards = trimPersistedCards([...s.cards.filter(c => c.key !== key), memCard!], this.protectedCardKeys(s));
+          if (cur && cur.attemptId === memCard.attemptId && isBetterCandidate(memCard, cur, cardProgressRank)) {
+            s.cards = trimPersistedCards([...s.cards.filter(c => c.key !== key), memCard], this.protectedCardKeys(s));
             return true;
           }
           return false;
@@ -550,10 +551,10 @@ export class DistillStore {
           // Never erase a concurrent savedPath fallback written after this unsaved draft flush.
           await this.removeFallbackCards(
             key,
-            e => e.attemptId === memCard!.attemptId
-              && e.updatedAt <= memCard!.updatedAt
+            e => e.attemptId === memCard.attemptId
+              && e.updatedAt <= memCard.updatedAt
               && (e.savedPath === null
-                || (memCard!.savedPath !== null && e.savedPath === memCard!.savedPath && e.savedHash === memCard!.savedHash)),
+                || (memCard.savedPath !== null && e.savedPath === memCard.savedPath && e.savedHash === memCard.savedHash)),
           );
         }
       } catch { /* keep in-memory copy until storage recovers */ }
@@ -636,13 +637,13 @@ export class DistillStore {
         const flushed = await this.state.update(s => {
           const active = s.attempts.find(a => a.key === key && a.kind === 'wiki');
           const cur = s.wikiPlans.find(w => w.key === key);
-          if (active && active.id === memWiki!.attemptId) {
-            s.wikiPlans = [...s.wikiPlans.filter(w => w.key !== key), memWiki!];
-            s.attempts = s.attempts.filter(a => !(a.key === key && a.kind === 'wiki' && a.id === memWiki!.attemptId));
+          if (active && active.id === memWiki.attemptId) {
+            s.wikiPlans = [...s.wikiPlans.filter(w => w.key !== key), memWiki];
+            s.attempts = s.attempts.filter(a => !(a.key === key && a.kind === 'wiki' && a.id === memWiki.attemptId));
             return true;
           }
-          if (cur && cur.attemptId === memWiki!.attemptId && isBetterCandidate(memWiki!, cur, wikiProgressRank)) {
-            s.wikiPlans = [...s.wikiPlans.filter(w => w.key !== key), memWiki!];
+          if (cur && cur.attemptId === memWiki.attemptId && isBetterCandidate(memWiki, cur, wikiProgressRank)) {
+            s.wikiPlans = [...s.wikiPlans.filter(w => w.key !== key), memWiki];
             return true;
           }
           return false;
@@ -651,10 +652,10 @@ export class DistillStore {
           if (this.memWikiPlans.get(key) === memWiki) this.memWikiPlans.delete(key);
           await this.removeFallbackWikis(
             key,
-            w => w.attemptId === memWiki!.attemptId
-              && w.updatedAt <= memWiki!.updatedAt
+            w => w.attemptId === memWiki.attemptId
+              && w.updatedAt <= memWiki.updatedAt
               && !w.applied
-              && (!w.pageApplied || Boolean(memWiki!.pageApplied)),
+              && (!w.pageApplied || Boolean(memWiki.pageApplied)),
           );
         }
       } catch { /* keep in-memory copy until storage recovers */ }
@@ -1183,7 +1184,7 @@ export class DistillStore {
       fallbackError = err;
     }
     if (!fallbackPersisted) {
-      throw fallbackError ?? stateError ?? new Error('Unable to persist Wiki plan clear state.');
+      throw toError(fallbackError ?? stateError ?? new Error('Unable to persist Wiki plan clear state.'));
     }
   }
 }

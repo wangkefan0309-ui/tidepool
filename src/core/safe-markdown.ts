@@ -116,7 +116,7 @@ export function renderSafeReaderMarkdown(
   openOriginal?: (url: string) => void,
   lang: 'zh' | 'en' = 'zh',
 ): void {
-  const doc = container.ownerDocument ?? document;
+  const doc = container.ownerDocument;
   container.replaceChildren();
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
 

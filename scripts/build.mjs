@@ -1,10 +1,13 @@
 import { build } from 'esbuild';
-import { existsSync } from 'node:fs';
-import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
+
+const compareAscii = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const normalizeLineEndings = text => text.replace(/\r\n?/g, '\n');
+const workingDirectory = process.cwd();
 
 function formatBannerBlock(header, body) {
-  const text = (header ? `${header}\n\n${body.trim()}` : body.trim());
-  return '/*!\n' + text.split(/\r?\n/).map(line => ` * ${line.replaceAll('*/', '* /')}`).join('\n') + '\n */';
+  const text = header ? `${header}\n\n${body.trim()}` : body.trim();
+  return '/*!\n' + normalizeLineEndings(text).split('\n').map(line => ` * ${line.replaceAll('*/', '* /')}`).join('\n') + '\n */';
 }
 
 async function collectBundledNotices(metafiles) {
@@ -12,16 +15,16 @@ async function collectBundledNotices(metafiles) {
   for (const path of ['LICENSE', 'THIRD_PARTY_NOTICES/AIHOT-MIT.txt']) {
     blocks.push(formatBannerBlock('', await readFile(path, 'utf8')));
   }
-  const packages = new Set();
+  const packages = new Map();
   for (const metafile of metafiles) {
     for (const file of Object.keys(metafile.inputs)) {
-      const match = file.replaceAll('\\', '/').match(/(?:^|\/)node_modules\/(@[^/]+\/[^/]+|[^/]+)\//);
-      if (match) packages.add(match[1]);
+      const match = file.replaceAll('\\', '/').match(/^((?:.*\/)?node_modules\/(@[^/]+\/[^/]+|[^/]+))\//);
+      if (match) packages.set(match[1], match[2]);
     }
   }
-  const licenseCandidates = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENCE', 'NOTICE', 'NOTICE.txt'];
-  for (const pkg of [...packages].sort()) {
-    const pkgDir = `node_modules/${pkg}`;
+  const licenseCandidates = ['license', 'license.md', 'license.txt', 'licence', 'notice', 'notice.txt'];
+  const orderedPackages = [...packages].sort(([dirA, pkgA], [dirB, pkgB]) => compareAscii(pkgA, pkgB) || compareAscii(dirA, dirB));
+  for (const [pkgDir, pkg] of orderedPackages) {
     let pkgVersion = '';
     let pkgLicense = '';
     let pkgAuthor = '';
@@ -34,21 +37,17 @@ async function collectBundledNotices(metafiles) {
         : (meta.author && typeof meta.author.name === 'string' ? meta.author.name : '');
     } catch { /* ignore */ }
 
-    const foundFiles = [];
-    const seenReal = new Set();
+    // Resolve the shipped spelling consistently on case-sensitive and case-insensitive file systems.
+    const names = (await readdir(pkgDir, { withFileTypes: true }))
+      .filter(entry => entry.isFile())
+      .map(entry => entry.name)
+      .sort(compareAscii);
+    const contents = [];
     for (const candidate of licenseCandidates) {
-      const full = `${pkgDir}/${candidate}`;
-      if (existsSync(full)) {
-        const key = candidate.toLowerCase();
-        if (!seenReal.has(key)) {
-          seenReal.add(key);
-          foundFiles.push(full);
-        }
-      }
+      const name = names.find(file => file.toLowerCase() === candidate);
+      if (name) contents.push(await readFile(`${pkgDir}/${name}`, 'utf8'));
     }
-    if (foundFiles.length > 0) {
-      const contents = [];
-      for (const file of foundFiles) contents.push(await readFile(file, 'utf8'));
+    if (contents.length > 0) {
       blocks.push(formatBannerBlock(`Third-Party Notice: ${pkg}${pkgVersion}`, contents.join('\n\n')));
     } else {
       const fallback = `License: ${pkgLicense || 'See upstream package'}${pkgAuthor ? ` — Author: ${pkgAuthor}` : ''}`;
@@ -60,9 +59,10 @@ async function collectBundledNotices(metafiles) {
 
 // Build the isolated XML worker IIFE so large feeds (>1 MB UTF-8) parse off the UI thread.
 const workerBuild = await build({
+  absWorkingDir: workingDirectory,
   stdin: {
     contents: "import { installFeedXmlWorker } from './src/core/direct-xml'; installFeedXmlWorker(self);",
-    resolveDir: process.cwd(),
+    resolveDir: workingDirectory,
     loader: 'ts',
   },
   bundle: true,
@@ -71,12 +71,14 @@ const workerBuild = await build({
   target: 'es2022',
   minify: true,
   metafile: true,
+  sourcemap: false,
   write: false,
 });
-const workerSource = workerBuild.outputFiles[0].text;
+const workerSource = normalizeLineEndings(workerBuild.outputFiles[0].text);
 
 // First pass without banner to collect exact bundled inputs cleanly
 const pluginBuildOptions = {
+  absWorkingDir: workingDirectory,
   entryPoints: ['src/plugin/main.ts'],
   bundle: true,
   outfile: 'main.js',
@@ -87,6 +89,7 @@ const pluginBuildOptions = {
   alias: { turndown: 'turndown/lib/turndown.browser.es.js' },
   define: { __TIDEPOOL_FEED_XML_WORKER__: JSON.stringify(workerSource) },
   metafile: true,
+  sourcemap: false,
   write: false,
 };
 const probe = await build(pluginBuildOptions);
@@ -105,8 +108,9 @@ const dominoBytes = dependencyBytes('@mixmark-io/domino');
 const linkedomBytes = dependencyBytes('linkedom');
 if (dominoBytes > 0) throw new Error(`Unexpected Domino code in the plugin bundle (${dominoBytes} B)`);
 if (linkedomBytes > 0) throw new Error(`Unexpected LinkeDOM code in the plugin bundle (${linkedomBytes} B)`);
-console.log(`main.js: ${bundle.bytes} B (Domino: ${dominoBytes} B, LinkeDOM: ${linkedomBytes} B, XML Worker: ${workerSource.length} B)`);
-await writeFile(outputFiles[0].path, outputFiles[0].contents);
+const output = normalizeLineEndings(outputFiles[0].text);
+console.log(`main.js: ${Buffer.byteLength(output)} B (Domino: ${dominoBytes} B, LinkeDOM: ${linkedomBytes} B, XML Worker: ${Buffer.byteLength(workerSource)} B)`);
+await writeFile(outputFiles[0].path, output, 'utf8');
 await mkdir('dist/plugin', { recursive: true });
 for (const name of ['main.js', 'manifest.json', 'styles.css']) await copyFile(name, `dist/plugin/${name}`);
 await copyFile('THIRD_PARTY_NOTICES/AIHOT-MIT.txt', 'dist/plugin/AIHOT-MIT.txt');

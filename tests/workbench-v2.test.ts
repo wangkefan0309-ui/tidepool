@@ -32,11 +32,15 @@ function makeSummary(overrides: Partial<WorkbenchV2Summary> = {}): WorkbenchV2Su
 function withDom(run: (root: HTMLElement) => Promise<void>) {
   const { document } = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>');
   const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
   const prevEl = globalThis.HTMLElement;
+  const win = document.defaultView as unknown as Window;
   (globalThis as unknown as { document: Document }).document = document as unknown as Document;
-  (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = (document.defaultView as unknown as { HTMLElement: unknown }).HTMLElement;
+  (globalThis as unknown as { window: Window }).window = win;
+  (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = (win as unknown as { HTMLElement: unknown }).HTMLElement;
   return run(document.getElementById('root') as unknown as HTMLElement).finally(() => {
     (globalThis as unknown as { document: unknown }).document = prevDoc;
+    (globalThis as unknown as { window: unknown }).window = prevWin;
     (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = prevEl;
   });
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hasC0Control } from './control-characters';
 import { reviewReceiptSchema } from './daily-model';
 import { historyDaysSchema } from './history';
 
@@ -110,7 +111,7 @@ export function canonicalIdentity(value: string): string {
 }
 export function vaultRelativePath(value: string): string {
   const path = value.trim().replace(/[\u00a0\u202f]/g,' ').normalize('NFC').replace(/\\/g, '/').replace(/\/+$/, '');
-  if (!path || path.startsWith('/') || /^[a-z][：:]/i.test(path) || /[:\x00-\x1f]/.test(path) || path.split('/').some(part => !part || part!==part.trim() || part.startsWith('.') || /[<>"|?*]/.test(part) || /[. ]$/.test(part) || /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(\.|$)/i.test(part))) throw new Error('阅读目录必须是 Vault 内的普通相对目录');
+  if (!path || path.startsWith('/') || /^[a-z][：:]/i.test(path) || path.includes(':') || hasC0Control(path) || path.split('/').some(part => !part || part!==part.trim() || part.startsWith('.') || /[<>"|?*]/.test(part) || /[. ]$/.test(part) || /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(\.|$)/i.test(part))) throw new Error('阅读目录必须是 Vault 内的普通相对目录');
   return path;
 }
 export function readingRoot(value: string): string {
@@ -123,4 +124,4 @@ export function checkReadingPath(root: string, path: string): void {
 }
 export const coverageLabels = { full: '正文已提取', partial: '部分正文', metadata: '正文未取得' };
 export function safeLink(url: string): string { return `<${webUrl.parse(url).replace(/>/g, '%3E')}>`; }
-export function escapeLine(text: string): string { return text.replace(/[\r\n]/g, ' ').replace(/[\[\]<>]/g, ''); }
+export function escapeLine(text: string): string { return text.replace(/[\r\n]/g, ' ').replace(/[[\]<>]/g, ''); }

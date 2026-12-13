@@ -1,11 +1,12 @@
 import { readerLanguage,uiText } from '../ui/i18n';
+import { uiEl, uiFragment } from './dom-helpers';
 export interface CalendarState { open:boolean; month:string;openingTop?:number }
 export function validDay(day:string):boolean{return /^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;}
 export function shiftDay(day:string,amount:number):string{return new Date(Date.parse(day)+amount*86400_000).toISOString().slice(0,10);}
 export function dateTitle(day:string,today:string):string{
   return new Date(`${day}T12:00:00+08:00`).toLocaleDateString(readerLanguage(),{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'})+(day===today?uiText(" · 今天"):'');
 }
-function node<K extends keyof HTMLElementTagNameMap>(tag:K,cls:string,text=''){const result=document.createElement(tag);result.className=cls;result.textContent=text;return result;}
+function node<K extends keyof HTMLElementTagNameMap>(tag:K,cls:string,text=''){return uiEl(tag,cls,text);}
 function control(label:string,action:()=>void,key:string){const button=node('button','sw-calendar-button',label);button.type='button';button.dataset.focusKey=key;button.addEventListener('click',action);return button;}
 export function positionCalendar(panel:HTMLElement,scroller:HTMLElement){
   const win=panel.ownerDocument?.defaultView??window;
@@ -26,7 +27,7 @@ export function dateCalendar(options:{date:string;today:string;min:string;label:
   function focusDay(day:string){const cell=panel.querySelector<HTMLButtonElement>(`[data-calendar-day="${day}"]`);cell?.focus({preventScroll:true});if(cell){const bounds=cell.getBoundingClientRect(),view=panel.getBoundingClientRect();if(bounds.bottom>view.bottom-8)panel.scrollTop+=bounds.bottom-view.bottom+8;if(bounds.top<view.top+8)panel.scrollTop-=view.top+8-bounds.top;}}
   function focusMonth(label:string){const target=panel.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`),fallback=panel.querySelector<HTMLButtonElement>('.sw-calendar-heading button:not(:disabled)')??panel.querySelector<HTMLElement>('.sw-calendar-heading strong');(target&&!target.disabled?target:fallback)?.focus({preventScroll:true});}
   function draw(){
-    const content=document.createDocumentFragment();const month=state.month||date.slice(0,7),first=month+'-01';
+    const content=uiFragment();const month=state.month||date.slice(0,7),first=month+'-01';
     const heading=node('div','sw-calendar-heading'),previous=shiftDay(first,-1).slice(0,7),next=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),1)).toISOString().slice(0,7);
     const back=control('‹',()=>{state.month=previous;draw();focusMonth(uiText("上个月"));},'calendar:previous');back.setAttribute('aria-label',uiText("上个月"));back.disabled=previous<min.slice(0,7);
     const forward=control('›',()=>{state.month=next;draw();focusMonth(uiText("下个月"));},'calendar:next');forward.setAttribute('aria-label',uiText("下个月"));forward.disabled=next>today.slice(0,7);

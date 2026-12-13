@@ -33,13 +33,13 @@ export interface OnboardingHost {
   initialAiConfig?: Pick<ModelConnectionDraft, 'guideUrl' | 'guideModel'>
     & Partial<Pick<ModelConnectionDraft, 'guideProtocol' | 'guidePreset'>>
     & { hasKey: boolean };
-  applySelectedPacks(packIds: string[], customUrl?: string): Promise<number>;
-  importOpmlFile(): Promise<number>;
-  runInitialSync(onProgress: (progress: OnboardingSyncProgress) => void): Promise<{ totalSources: number; totalImported: number; errors: number }>;
-  saveOptionalAiConfig(config: OnboardingModelConfig): Promise<void>;
-  testOptionalAiConfig?(config: OnboardingModelConfig): Promise<number>;
-  finishOnboarding(): Promise<void>;
-  setIcon?(element: HTMLElement, icon: string): void;
+  applySelectedPacks: (packIds: string[], customUrl?: string) => Promise<number>;
+  importOpmlFile: () => Promise<number>;
+  runInitialSync: (onProgress: (progress: OnboardingSyncProgress) => void) => Promise<{ totalSources: number; totalImported: number; errors: number }>;
+  saveOptionalAiConfig: (config: OnboardingModelConfig) => Promise<void>;
+  testOptionalAiConfig?: (config: OnboardingModelConfig) => Promise<number>;
+  finishOnboarding: () => Promise<void>;
+  setIcon?: (element: HTMLElement, icon: string) => void;
 }
 
 export class OnboardingView {
@@ -189,18 +189,20 @@ export class OnboardingView {
     const opml = this.el('button', 'gl-button', uiText('导入 OPML'));
     opml.type = 'button';
     opml.disabled = this.busy;
-    opml.addEventListener('click', async () => {
-      if (this.busy) return;
-      this.busy = true;
-      this.render();
-      try {
-        this.opmlCount += await this.host.importOpmlFile();
-      } catch (error) {
-        this.displayError(error);
-      } finally {
-        this.busy = false;
+    opml.addEventListener('click', () => {
+      void (async () => {
+        if (this.busy) return;
+        this.busy = true;
         this.render();
-      }
+        try {
+          this.opmlCount += await this.host.importOpmlFile();
+        } catch (error) {
+          this.displayError(error);
+        } finally {
+          this.busy = false;
+          this.render();
+        }
+      })();
     });
     opmlRow.append(opml);
     if (this.opmlCount > 0) opmlRow.append(this.el('span', 'gl-muted', uiText('已导入 {0} 个订阅', this.opmlCount)));
@@ -381,25 +383,27 @@ export class OnboardingView {
       test.type = 'button';
       test.disabled = this.testing || this.busy;
       test.title = uiText('用当前填写的值发一条短消息。测试可能消耗少量额度。');
-      test.addEventListener('click', async () => {
-        if (this.testing || this.busy) return;
-        this.testing = true;
-        test.disabled = true;
-        const revision = this.modelRevision;
-        connectionStatus.classList.remove('is-error');
-        connectionStatus.textContent = uiText('正在测试连接…');
-        try {
-          const latency = await testConnection(this.modelConfig());
-          if (revision === this.modelRevision) connectionStatus.textContent = uiText('连接成功，用时 {0} 毫秒。', latency);
-        } catch (error) {
-          if (revision === this.modelRevision) {
-            connectionStatus.classList.add('is-error');
-            connectionStatus.textContent = error instanceof Error ? error.message : uiText('连接测试失败，请检查模型配置。');
+      test.addEventListener('click', () => {
+        void (async () => {
+          if (this.testing || this.busy) return;
+          this.testing = true;
+          test.disabled = true;
+          const revision = this.modelRevision;
+          connectionStatus.classList.remove('is-error');
+          connectionStatus.textContent = uiText('正在测试连接…');
+          try {
+            const latency = await testConnection(this.modelConfig());
+            if (revision === this.modelRevision) connectionStatus.textContent = uiText('连接成功，用时 {0} 毫秒。', latency);
+          } catch (error) {
+            if (revision === this.modelRevision) {
+              connectionStatus.classList.add('is-error');
+              connectionStatus.textContent = error instanceof Error ? error.message : uiText('连接测试失败，请检查模型配置。');
+            }
+          } finally {
+            this.testing = false;
+            test.disabled = false;
           }
-        } finally {
-          this.testing = false;
-          test.disabled = false;
-        }
+        })();
       });
       footer.append(test);
     }
@@ -407,19 +411,21 @@ export class OnboardingView {
     const save = this.el('button', 'gl-button gl-primary', uiText('保存并开始阅读'));
     save.type = 'button';
     save.disabled = this.busy;
-    save.addEventListener('click', async () => {
-      if (this.busy) return;
-      this.busy = true;
-      this.render();
-      try {
-        await this.host.saveOptionalAiConfig(this.modelConfig());
-        await this.finish();
-      } catch (error) {
-        this.displayError(error);
-      } finally {
-        this.busy = false;
+    save.addEventListener('click', () => {
+      void (async () => {
+        if (this.busy) return;
+        this.busy = true;
         this.render();
-      }
+        try {
+          await this.host.saveOptionalAiConfig(this.modelConfig());
+          await this.finish();
+        } catch (error) {
+          this.displayError(error);
+        } finally {
+          this.busy = false;
+          this.render();
+        }
+      })();
     });
     footer.append(save);
     container.append(footer);

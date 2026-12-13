@@ -91,7 +91,7 @@ export async function savePortableWiki(verified: NonNullable<Awaited<ReturnType<
   const indexes=await Promise.all(verified.topics.map(async topic=>{
     const normalized=topic.normalize('NFKC').toLocaleLowerCase();
     const key=normalized.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,32)||'topic';
-    const safeTopic=topic.replace(/[\r\n<>\[\]\\]/g,' ').trim();
+    const safeTopic=topic.replace(/[\r\n<>[\]\\]/g,' ').trim();
     const name=reader.split('/').at(-1)!;
     const path='wiki/topics/'+key+'-'+(await hash(normalized)).slice(0,10)+'/'+name;
     const text='# '+safeTopic+'\n\n- [读者稿 / Reader note](../../readings/'+name+')\n- [来源档案 / Source dossier](../../../'+agent+')\n';

@@ -83,7 +83,7 @@ function hasArticleEvidence(body: string, summary: string | undefined): boolean 
 function splitBoilerplateUnits(text: string): string[] {
   const cleaned = text
     .split(/\n+/)
-    .map(p => p.replace(/!\[[^\]]*\]\([^)]*\)|\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#>*_`~|\-]+/g, ' ').replace(/\s+/g, ' ').trim())
+    .map(p => p.replace(/!\[[^\]]*\]\([^)]*\)|\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#>*_`~|-]+/g, ' ').replace(/\s+/g, ' ').trim())
     .filter(Boolean);
   const units: string[] = [];
   for (const para of cleaned) {

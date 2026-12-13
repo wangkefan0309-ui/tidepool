@@ -6,6 +6,7 @@ import zlib from 'node:zlib';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import type { ChatPostTransport } from '../core/reader-chat';
 import { apiBase } from '../core/settings';
+import { scheduleTimeout } from '../core/timers';
 import {
   assertSafeUrl,
   DirectFetchError,
@@ -76,7 +77,7 @@ async function resolvePinnedAddresses(url: URL, allowLocalhost: boolean): Promis
 
   let records: Array<{ address: string; family: number }>;
   try {
-    records = await dnsLookup(host, { all: true, verbatim: true });
+    records = await dnsLookup(host, { all: true, order: 'verbatim' });
   } catch {
     throw new DirectFetchError('network', url.href);
   }
@@ -99,16 +100,16 @@ async function resolvePinnedAddresses(url: URL, allowLocalhost: boolean): Promis
 }
 
 async function resolvePinnedBeforeDeadline(url: URL, allowLocalhost: boolean, timeoutMs: number): Promise<PinnedAddress[]> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancelTimeout: (() => void) | undefined;
   try {
     return await Promise.race([
       resolvePinnedAddresses(url, allowLocalhost),
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new DirectFetchError('timeout', url.href)), timeoutMs);
+        cancelTimeout = scheduleTimeout(() => reject(new DirectFetchError('timeout', url.href)), timeoutMs);
       }),
     ]);
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    cancelTimeout?.();
   }
 }
 
@@ -183,7 +184,7 @@ export const obsidianHttpTransport: HttpTransport = async (
     let activeSocket: net.Socket | null = null;
     const transportModule = url.protocol === 'https:' ? https : http;
     const agent = proxyUrl
-      ? new HttpsProxyAgent(proxyUrl, { signal: proxyAbort.signal } as never)
+      ? new HttpsProxyAgent(proxyUrl, { signal: proxyAbort.signal })
       : undefined;
 
     const cleanupProxy = () => {
@@ -197,14 +198,14 @@ export const obsidianHttpTransport: HttpTransport = async (
     const finishError = (err: Error) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      cancelTimeout();
       cleanupProxy();
       reject(err);
     };
     const finishOk = (resp: DirectFetchResponse) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      cancelTimeout();
       resolve(resp);
     };
 
@@ -285,7 +286,7 @@ export const obsidianHttpTransport: HttpTransport = async (
       });
     });
 
-    const timer = setTimeout(() => {
+    const cancelTimeout = scheduleTimeout(() => {
       clientReq.destroy();
       finishError(new DirectFetchError('timeout', url.href));
     }, remainingMs);
@@ -321,7 +322,7 @@ export const obsidianChatPostTransport: ChatPostTransport = async req => {
   const proxyUrl = resolveProxyUrl(url);
   const proxyAbort = new AbortController();
   const agent = proxyUrl
-    ? new HttpsProxyAgent(proxyUrl, { timeout: remainingMs, signal: proxyAbort.signal } as never)
+    ? new HttpsProxyAgent(proxyUrl, { timeout: remainingMs, signal: proxyAbort.signal })
     : undefined;
   const transportModule = url.protocol === 'https:' ? https : http;
   const bodyBuf = Buffer.from(req.body, 'utf8');
@@ -348,14 +349,14 @@ export const obsidianChatPostTransport: ChatPostTransport = async req => {
     const fail = (err: Error) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      cancelTimeout();
       cleanup();
       reject(err);
     };
     const ok = (res: { status: number; text: string }) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      cancelTimeout();
       resolve(res);
     };
 
@@ -417,7 +418,7 @@ export const obsidianChatPostTransport: ChatPostTransport = async req => {
       stream.on('error', () => fail(new Error('伴读模型响应读取失败。')));
     });
 
-    const timer = setTimeout(() => {
+    const cancelTimeout = scheduleTimeout(() => {
       const err = new Error('伴读请求超时');
       err.name = 'AbortError';
       fail(err);

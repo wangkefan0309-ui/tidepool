@@ -18,6 +18,7 @@ import {dateCalendar,dateTitle,shiftDay,validDay,positionCalendar,type CalendarS
 import {capturePosition} from './view-position';
 import type { HistoryArchive } from '../core/history';
 import { WORKBENCH_NAME } from './workbench-brand';
+import { uiDoc, uiEl, uiFragment } from './dom-helpers';
 
 type Page = 'updates' | 'explore' | 'history' | 'projects' | 'library' | 'knowledge' | 'sources';
 type ReadingFilter = 'all' | 'unread' | 'reading' | 'later' | 'done' | 'trash';
@@ -34,7 +35,7 @@ const pages: [Page, string, string][] = [
 ];
 const progressLabels = { unread: '未读', later: '稍后读', reading: '阅读中', done: '已读' };
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag); node.className = cls; node.textContent = text; return node;
+  return uiEl(tag, cls, text);
 }
 function button(text: string, action: () => void, cls = 'sw-button') {
   const node = el('button', cls, text);
@@ -247,7 +248,8 @@ export class Workbench {
   }
   private async run(work: () => Promise<unknown>, success = '', label = uiText("处理材料")) {
     if (this.busy || this.disposed) return;
-    const focused = this.root.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.focusKey : undefined;
+    const doc = uiDoc(this.root);
+    const focused = this.root.contains(doc.activeElement) ? (doc.activeElement as HTMLElement).dataset.focusKey : undefined;
     const library = this.host.library;
     this.busy = true; this.messageError = false; this.message = uiText("正在{0}…", label.replace(/[↗…]/g, '').trim());
     this.updateStatus();
@@ -261,7 +263,7 @@ export class Workbench {
     }
     finally {
       this.busy = false; this.renderedSnapshot = ''; await this.refresh();
-      if (focused && library === this.host.library && document.activeElement === document.body) [...this.root.querySelectorAll<HTMLElement>('[data-focus-key]')].find(node => node.dataset.focusKey === focused)?.focus({ preventScroll: true });
+      if (focused && library === this.host.library && doc.activeElement === doc.body) [...this.root.querySelectorAll<HTMLElement>('[data-focus-key]')].find(node => node.dataset.focusKey === focused)?.focus({ preventScroll: true });
     }
   }
   private updateStatus() {
@@ -531,7 +533,7 @@ export class Workbench {
     if (this.page === 'library') {
       const label = el('label', 'sw-history-toggle'), checkbox = el('input'); checkbox.type = 'checkbox'; checkbox.checked = this.history;
       checkbox.addEventListener('change', () => { this.history = checkbox.checked; this.selected = null; this.render(); });
-      label.append(checkbox, document.createTextNode(uiText("显示历史版本"))); main.append(label);
+      label.append(checkbox, uiDoc(this.root).createTextNode(uiText("显示历史版本"))); main.append(label);
       this.renderMaterialManagement(main, this.host.library);
     }
     const result = el('p', 'sw-result-count'), content = el('div', 'sw-content'), list = el('section', 'sw-list'), detail = el('aside', 'sw-detail');
@@ -546,7 +548,7 @@ export class Workbench {
       const groups=new Map<string,ReadingItem[]>();if(grouped)for(const item of visible){const id=updateSourceId(item,this.host.sources)!;groups.set(id,[...(groups.get(id)??[]),item]);}
       result.textContent = grouped?uiText("显示 {0} 个来源的 {1} 项内容，每个来源先展示最多 {2} 项", groups.size, visible.length,preview):uiText("显示 {0} 项{1}", visible.length, this.page === 'library' && this.history ? uiText(" · 含历史版本") : '');
       content.classList.toggle('has-selection', !!this.selected);
-      const children=document.createDocumentFragment();detail.replaceChildren(); detail.hidden = !this.selected;
+      const children=uiFragment();detail.replaceChildren(); detail.hidden = !this.selected;
       if (!visible.length){const empty=el('div');this.emptyReading(empty);children.append(empty);}
       const cardFor=(item:ReadingItem)=>this.materialCard(item, library, () => {
         this.selected = itemKey(item); this.expanded.clear(); draw();
@@ -602,7 +604,7 @@ export class Workbench {
       const label = el('label', 'sw-batch-select'), input = el('input'); input.type = 'checkbox'; input.checked = this.batchIds.has(item.id); input.disabled = this.busy;
       input.setAttribute('aria-label', uiText("选择材料：{0}", item.title));
       input.addEventListener('change', () => { if (input.checked) this.batchIds.add(item.id); else this.batchIds.delete(item.id); this.confirmingTrash = null; this.render(); });
-      label.append(input, document.createTextNode(uiText("选择"))); card.append(label);
+      label.append(input, uiDoc(this.root).createTextNode(uiText("选择"))); card.append(label);
     }
     const meta = el('div', 'sw-card-meta');const group=currentCategory(item,this.host.sources,this.categories()).name;
     meta.append(el('span','sw-topic',`${updateSourceId(item,this.host.sources)?uiText("来源分组"):uiText("分类")} · ${group}`), el('span', '', uiText(publicationLabel(item))));

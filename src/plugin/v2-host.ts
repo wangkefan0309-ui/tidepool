@@ -345,14 +345,6 @@ export function createWorkbenchV2Host(bridge: PluginV2Bridge): WorkbenchV2Host {
     onCommitted?.();
   };
 
-  const persistDirectSources = async (sources: DirectSource[]) => {
-    const mapped = sources.map(toSettingSource);
-    await updateSettingsSafe(current => ({
-      ...current,
-      directSources: mapped,
-    }));
-  };
-
   /** Merge only runtime sync metadata into the LATEST settings list if still on the same library. */
   const mergeSyncMetadataById = async (
     targetLibrary: ReadingLibrary,

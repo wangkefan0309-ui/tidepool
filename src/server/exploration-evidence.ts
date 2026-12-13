@@ -55,7 +55,7 @@ export async function enrichExploration(input:unknown,readPage=(url:string)=>fet
     // Only links physically present in the fetched article can become originals.
     // An embedded/link description is introduction evidence, never a transcript.
     for(const anchor of page.document.querySelectorAll('a[href]')){
-      let url:string|null=null;try{url=videoUrl(new URL(anchor.getAttribute('href')!,page.item.url).toString());}catch{}
+      let url:string|null=null;try{url=videoUrl(new URL(anchor.getAttribute('href')!,page.item.url).toString());}catch{ /* Skip malformed links. */ }
       if(!url||candidates.some(item=>item.url===url)||originals.some(item=>item.url===url))continue;
       const label=anchor.textContent?.trim()??'';if(!/原|完整|对话|播客|interview|full|original/i.test(label))continue;
       const title=label.replace(/^https?:\/\/\S+$/,'').trim();if(title.length<6)continue;

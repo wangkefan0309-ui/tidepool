@@ -22,7 +22,9 @@ export function xContent(raw: unknown, id: string, fallbackEntities: unknown) {
   const links: { url: string; label: string; kind: 'video' | 'article' }[] = [];
   for (const values of arrays) for (const value of Array.isArray(values) ? values : []) {
     if (links.length >= 4) break;
-    const url = candidateUrl(String(object(value).expanded_url ?? '')); if (!url || links.some(link => link.url === url)) continue;
+    const expandedUrl = object(value).expanded_url;
+    if (typeof expandedUrl !== 'string') continue;
+    const url = candidateUrl(expandedUrl); if (!url || links.some(link => link.url === url)) continue;
     const host = new URL(url).hostname;
     const video = ['youtube.com', 'youtu.be', 'bilibili.com'].some(domain => host === domain || host.endsWith(`.${domain}`));
     links.push({ url, label: video ? '帖子中的视频链接' : '帖子中的原始链接', kind: video ? 'video' : 'article' });

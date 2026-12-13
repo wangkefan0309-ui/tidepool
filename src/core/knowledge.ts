@@ -1,5 +1,6 @@
 import { deliveryBrief, verifyDelivery } from './wiki-delivery';
 import { z } from 'zod';
+import { hasC0Control } from './control-characters';
 import { checkReadingPath, escapeLine, hash, itemSchema, materialVersion, readingRoot } from './model';
 import type { FileStore, ReadingItem } from './model';
 import { portableWikiBrief, portableWikiPaths, portableWikiStagingRoot, savePortableWiki, verifyPortableWiki, type WikiDelivery, type WikiTarget } from './portable-wiki';
@@ -33,13 +34,13 @@ function parseEvents(text: string | null) {
 }
 export function wikiPath(path: unknown, area?: string): path is string {
   return typeof path === 'string' && path.startsWith(`08_LLM Wiki/${area ? `${area}/` : ''}`) &&
-    !/[\\:\x00-\x1f<>"|?*]/.test(path) && !/Rocker|摇杆/i.test(path) &&
+    !/[\\:<>"|?*]/.test(path) && !hasC0Control(path) && !/Rocker|摇杆/i.test(path) &&
     path.split('/').every(part => !!part && !part.startsWith('.') && !/[. ]$/.test(part));
 }
 /** Only explicitly declared promotion files may be read, never enumerated. */
 export function promotionPath(path:unknown):path is string{
   return typeof path==='string'&&path.startsWith('01_帆OS/')&&path.endsWith('.md')&&
-    !/[\\:\x00-\x1f<>"|?*]/.test(path)&&!/Rocker|摇杆/i.test(path)&&
+    !/[\\:<>"|?*]/.test(path)&&!hasC0Control(path)&&!/Rocker|摇杆/i.test(path)&&
     path.split('/').length>=3&&path.split('/').every(part=>!!part&&!part.startsWith('.')&&!/[. ]$/.test(part));
 }
 

@@ -1,4 +1,5 @@
 import type { MaterialAnnotation } from './annotations';
+import { replaceAsciiControls } from './control-characters';
 import type { ChatMessage } from './daily-model';
 import { utf8Encode } from './direct-fetch';
 import type { FileStore } from './model';
@@ -59,7 +60,7 @@ export interface ReadingCardDraft {
 }
 
 export function sanitizeVaultNoteName(title: string): string {
-  const clean = title.normalize('NFC').replace(/[\\/:*?"<>|#\[\]^\x00-\x1f\x7f]/g, ' ')
+  const clean = replaceAsciiControls(title.normalize('NFC'), ' ').replace(/[\\/:*?"<>|#[\]^]/g, ' ')
     .replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '');
   // Leave room for an extension and a conflict suffix on UTF-8 file systems.
   const name = Array.from(clean).slice(0, 60).join('').replace(/[. ]+$/, '');

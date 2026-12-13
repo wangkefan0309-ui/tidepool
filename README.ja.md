@@ -7,7 +7,7 @@
 <p align="center"><em>Catch the web's tide outside your vault. Keep only what lasts.</em><br>Obsidian 向けのローカルファースト RSS・YouTube・ポッドキャスト・ウェブクリップ環境。未整理の本文は独立したプールに隔離し、ハイライトや思考を経て厳選した精読カードとテーマ Wiki だけを Vault に残します。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v1.0.0-22615c" alt="バージョン: v1.0.0">
+  <img src="https://img.shields.io/badge/version-v1.0.1-22615c" alt="バージョン: v1.0.1">
   <img src="https://img.shields.io/badge/Obsidian-desktop%201.13%2B-7454aa" alt="Obsidian: デスクトップ版 1.13 以降">
   <img src="https://img.shields.io/badge/backend-none%20required-2c5d63" alt="バックエンド不要">
   <img src="https://img.shields.io/badge/license-MIT-4c6c6c" alt="ライセンス: MIT">
@@ -100,7 +100,7 @@
 
 v1.0.0 では通常、補助サービスは不要です。常駐ポーリング、Bilibili RSSHub、X 検索などを使う場合のみ実行してください。
 
-1. [1.0.0 のソース ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip) を展開し、**Node.js 22.13 以降**で次を実行します。
+1. [1.0.1 のソース ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.1.zip) を展開し、**Node.js 22.13 以降**で次を実行します。
 
    ```sh
    npm ci

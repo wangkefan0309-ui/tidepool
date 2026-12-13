@@ -9,6 +9,7 @@ import { githubTokenPattern } from './direct-fetch';
 import { parseDiscoveryFeedsSetting } from './discovery-v2';
 import { MODEL_PRESETS, type ModelPresetId } from './model-presets';
 import type { LlmProtocol } from './phase35-contract';
+import { scheduleTimeout } from './timers';
 import { vaultNotePath } from './vault-notes';
 
 const llmProtocolSchema = z.enum(['openai-chat', 'anthropic-messages', 'gemini-content']);
@@ -216,7 +217,13 @@ export function settingsError(error: unknown, translate: (key: string) => string
   return translate(error instanceof Error ? error.message : '配置未保存');
 }
 export async function withTimeout<T>(work: Promise<T>, milliseconds: number, message: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try { return await Promise.race([work,new Promise<never>((_resolve,reject)=> { timer=setTimeout(()=>reject(new Error(message)),milliseconds); })]); }
-  finally { clearTimeout(timer); }
+  let cancelTimeout: (() => void) | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    cancelTimeout = scheduleTimeout(() => reject(new Error(message)), milliseconds);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    cancelTimeout?.();
+  }
 }

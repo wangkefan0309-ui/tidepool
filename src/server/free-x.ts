@@ -117,7 +117,7 @@ export class FreeXDiscovery {
           const url = `https://x.com/${tweet.user.screen_name}/status/${tweet.id_str}`, content = xContent(payload.raw, tweet.id_str, tweet.entities);
           // Plain tweet text must not become Obsidian embeds, HTML or instructions.
           // Its exact source and original API object remain in the attached receipt.
-          const body = tweet.full_text.replace(/([\\`*_{}\[\]<>()#!|])/g, '\\$1');
+          const body = tweet.full_text.replace(/([\\`*_{}[\]<>()#!|])/g, '\\$1');
           const source = { tweet, original: content.original ?? null, observedAt: attempt.observedAt, responseHash: attempt.receiptHash };
           const original = `# X公开帖子接口采集原件\n\n这是原始接口记录的Markdown容器，不是作者撰写的Markdown或AI解读。\n\n\`\`\`json\n${JSON.stringify(source, null, 2)}\n\`\`\`\n`;
           return materialSchema.parse({ identity: url, url, title: tweet.full_text.replace(/\s+/g, ' ').slice(0, 180), source: `X · @${tweet.user.screen_name}`, topic: captured.topic, kind: 'article',

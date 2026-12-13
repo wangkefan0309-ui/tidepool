@@ -7,7 +7,7 @@ import { localDate } from './local-date';
 import { webUrl, type FileStore } from './model';
 import { ChatCompletionError, sendChatCompletion, type ChatPostTransport, type LlmConfig } from './reader-chat';
 import { oneLine, sourceUrl, trimText } from './source-text';
-import { asList, asText, field, mapWithConcurrency, parseModelJson, redactSecret } from './structured';
+import { asText, field, mapWithConcurrency, parseModelJson, redactSecret, toError } from './structured';
 import { WorkbenchState } from './workbench-state';
 
 export interface DiscoveryFeed {
@@ -66,7 +66,7 @@ export function parseDiscoveryFeedsSetting(raw: string): DiscoveryFeed[] {
 }
 
 const candidateSchema = z.object({
-  url: z.string().url().max(4_096),
+  url: z.url().max(4_096),
   title: z.string().min(1).max(240),
   source: z.string().min(1).max(160),
   snippet: z.string().max(2_000),
@@ -91,7 +91,10 @@ function exclusions(options: DiscoveryCollectionOptions, secret = ''): Set<strin
 
 function toCandidate(value: unknown, feed: DiscoveryFeed, firebase = false): DiscoveryCandidate[] {
   const id = field(value, firebase ? 'id' : 'objectID');
-  const href = asText(field(value, 'url')) ?? (/^\d+$/.test(String(id)) ? 'https://news.ycombinator.com/item?id=' + id : '');
+  const href = asText(field(value, 'url')) ?? (
+    (typeof id === 'string' || typeof id === 'number') && /^\d+$/.test(String(id))
+      ? 'https://news.ycombinator.com/item?id=' + id : ''
+  );
   const title = asText(field(value, 'title'));
   if (!title || !href || field(value, 'deleted') || field(value, 'dead') || field(value, 'type') === 'job') return [];
   const time = field(value, firebase ? 'time' : 'created_at_i');
@@ -362,7 +365,7 @@ function hasSubstantiveArticleBody(markdown: string): boolean {
   const withoutLinks = markdown
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/[#>*_`~|\-]+/g, ' ')
+    .replace(/[#>*_`~|-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   return withoutLinks.length >= 40;
@@ -737,7 +740,7 @@ export class DiscoveryV2Store {
         break;
       }
     }
-    throw lastError ?? new Error('Unable to write fallback discovery checkpoint.');
+    throw toError(lastError ?? new Error('Unable to write fallback discovery checkpoint.'));
   }
 
   private async clearFallbackCheckpoint(date: string, attemptId?: string): Promise<void> {
@@ -1062,7 +1065,7 @@ export class DiscoveryV2Store {
       return { state, checkpoint: savedCheckpoint };
     });
     if (claimed.completed) return claimed.completed;
-    const state = claimed.state!;
+    const state = claimed.state;
     const supersededMsg = english
       ? 'This discovery attempt was superseded by a newer run.'
       : '本批跨界精选已被新请求取代，已停止继续调用模型。';

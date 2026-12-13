@@ -1,5 +1,7 @@
-import { XMLParser, XMLValidator } from 'fast-xml-parser';
+import { XMLParser } from 'fast-xml-parser';
 import { DirectFetchError, utf8ByteLength, type DirectFetchErrorCode } from './direct-fetch';
+import { scheduleTimeout } from './timers';
+import { isValidXml } from './xml-validation';
 
 export type FeedXmlContent = FeedXmlNode | { kind: 'text' | 'cdata'; value: string };
 
@@ -77,7 +79,7 @@ function readChildren(nodes: OrderedNode[], depth: number, namespaces: ReadonlyM
 }
 
 export function parseFeedXml(xml: string, url = ''): FeedXmlNode {
-  if (xml.length > maxBytes || (xml.length * 3 > maxBytes && /[^\x00-\x7f]/.test(xml) && utf8ByteLength(xml) > maxBytes)) {
+  if (xml.length > maxBytes || (xml.length * 3 > maxBytes && /[\u0080-\uFFFF]/.test(xml) && utf8ByteLength(xml) > maxBytes)) {
     throw new DirectFetchError('too_large', url);
   }
   if (!xml.trim()) throw new DirectFetchError('empty', url);
@@ -93,7 +95,7 @@ export function parseFeedXml(xml: string, url = ''): FeedXmlNode {
     openings.lastIndex = end + closing.length;
   }
   try {
-    if (XMLValidator.validate(xml) === true) {
+    if (isValidXml(xml)) {
       const nodes = readChildren(parser.parse(xml) as OrderedNode[], 0, new Map());
       const root = nodes[0];
       if (nodes.length === 1 && root?.kind === 'element') return root;
@@ -130,7 +132,7 @@ function parseInWorker(xml: string, url: string, source: string): Promise<FeedXm
   }
   return new Promise((resolve, reject) => {
     const finish = () => {
-      clearTimeout(timer);
+      cancelTimeout();
       worker.terminate();
       URL.revokeObjectURL(workerUrl);
     };
@@ -138,7 +140,7 @@ function parseInWorker(xml: string, url: string, source: string): Promise<FeedXm
       finish();
       reject(new DirectFetchError(code, url));
     };
-    const timer = setTimeout(() => fail('timeout'), 20_000);
+    const cancelTimeout = scheduleTimeout(() => fail('timeout'), 20_000);
     worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
       if ('error' in data) fail(data.error);
       else { finish(); resolve(data.root); }

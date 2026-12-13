@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import { setTimeout } from 'node:timers';
 import {fetchPublicHtml} from './public-fetch';
 import type {FeedResponse} from './feed-fetch';
 import type {CollectionScope} from '../core/subscriptions';

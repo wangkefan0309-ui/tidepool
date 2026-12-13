@@ -2,6 +2,9 @@ import { execFile } from 'node:child_process';
 import { lstat, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 export interface YtDlpSubtitleResult {
   ok: boolean;
@@ -47,12 +50,7 @@ export async function fetchSubtitlesViaYtDlp(
   try {
     tempDir = await mkdtemp(path.join(os.tmpdir(), 'guanlan-ytdlp-'));
     const args = buildArgs(videoId, tempDir, preferredLangs);
-    await new Promise<void>((resolve, reject) => {
-      execFile('yt-dlp', args, { timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, err => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
+    await execFileAsync('yt-dlp', args, { timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024 });
 
     const prefix = `${videoId}.`;
     const files = (await readdir(tempDir)).filter(

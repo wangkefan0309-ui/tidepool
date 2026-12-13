@@ -1,10 +1,11 @@
 // Adapted from AIHOT 59c8c814 packages/backend/src/sources/rss.ts.
 // Copyright (c) 2026 数字生命卡兹克; MIT license in THIRD_PARTY_NOTICES/AIHOT-MIT.txt.
-import { XMLParser, XMLValidator } from 'fast-xml-parser';
+import { XMLParser } from 'fast-xml-parser';
 import { parseHTML } from 'linkedom';
 import { canonicalIdentity, webUrl } from '../core/model';
 import { asRecord, asText, field } from '../core/structured';
 import type { SyndicationKind } from '../core/subscriptions';
+import { isValidXml } from '../core/xml-validation';
 
 const parser = new XMLParser({
   ignoreAttributes: false, attributeNamePrefix: '@', textNodeName: '#text', cdataPropName: '#cdata',
@@ -38,7 +39,7 @@ export function parseRss(xml: string, responseUrl: string, summaryIsBody = false
   const maxMb = podcast ? 12 : 4;
   if (Buffer.byteLength(xml) > maxMb * 1_000_000) throw new Error(`订阅 XML 超过 ${maxMb} MB`);
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('订阅 XML 不支持 DTD 或自定义实体');
-  if (XMLValidator.validate(xml) !== true) throw new Error('订阅 XML 不完整或格式无效');
+  if (!isValidXml(xml)) throw new Error('订阅 XML 不完整或格式无效');
   const document: unknown = parser.parse(xml);
   const channel = asRecord(field(document, 'rss', 'channel'));
   const feed = asRecord(field(document, 'feed'));

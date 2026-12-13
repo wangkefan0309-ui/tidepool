@@ -12,7 +12,7 @@ export interface WikiIndexEntry {
 }
 
 const topicKey = (topic: string) => sanitizeVaultNoteName(topic).toLowerCase();
-const indexLine = /^[ ]{0,3}-[ \t]+\[\[([^\[\]|#^\r\n]+)\]\][ \t]+—[ \t]+(\S.*?)[ \t]*$/;
+const indexLine = /^[ ]{0,3}-[ \t]+\[\[([^[\]|#^\r\n]+)\]\][ \t]+—[ \t]+(\S.*?)[ \t]*$/;
 
 function frontmatterEndLine(lines: readonly string[]): number {
   if (lines.length === 0) return -1;

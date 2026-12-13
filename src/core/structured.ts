@@ -16,6 +16,10 @@ export function asText(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+export function toError(value: unknown): Error {
+  return value instanceof Error ? value : new Error(typeof value === 'string' ? value : undefined, { cause: value });
+}
+
 export function redactSecret(value: string, secret: string): string {
   return secret ? value.replaceAll(secret, '[redacted]') : value;
 }

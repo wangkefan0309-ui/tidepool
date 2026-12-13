@@ -202,7 +202,7 @@ export async function syncAllDirectSources(sources: DirectSource[], transport: H
 } = {}): Promise<DirectSyncOutcome[]> {
   const enabled = sources.filter(source => source.enabled).map(source => ({ ...source }));
   const limit = Number.isFinite(options.concurrency) ? Math.max(1, Math.floor(options.concurrency!)) : 3;
-  const outcomes: DirectSyncOutcome[] = new Array(enabled.length);
+  const outcomes = new Array<DirectSyncOutcome>(enabled.length);
   const candidates = enabled.map((): AutomaticFullTextCandidate[] => []);
   const guards = enabled.map(source => fullTextGuard(library, source, options));
   let next = 0;

@@ -2,6 +2,7 @@ import { field } from '../core/structured';
 import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
+import { clearTimeout, setTimeout } from 'node:timers';
 import { z } from 'zod';
 import { publicAddress } from './public-fetch';
 import type { FeedResponse } from './feed-fetch';

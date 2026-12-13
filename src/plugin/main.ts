@@ -46,7 +46,6 @@ import { socialDataStatusSchema } from '../core/socialdata-contract';
 import { freeXStatusSchema } from '../core/free-x-contract';
 import { KnowledgePipeline, knowledgePending, wikiPath, promotionPath, type KnowledgeMode, type KnowledgeReceipt } from '../core/knowledge';
 import { portableWikiPaths } from '../core/portable-wiki';
-import { sourcePriority } from '../core/updates';
 import { parseSubtitles, transcriptMaterial, videoIdentity } from '../core/transcript';
 import { ClaudianBridge } from './claudian';
 import {storageRoot,preflightStorage} from '../core/storage';
@@ -748,7 +747,7 @@ export default class SourceWorkbench extends Plugin implements WorkbenchHost {
   }
   get reviewActionLabel() { const session = this.reviewSessions.get(this.library); return session?.pendingSave ? uiText("重试保存 AI 导读") : session?.pendingRejected ? uiText("重试保存模型回执") : uiText("生成 AI 精选"); }
   async onload() {
-    const savedSettings = await this.loadData(); const restored = restoreSettings(savedSettings); this.settings = restored.settings;configureLanguage(this.settings.interfaceLanguage,getLanguage());
+    const savedSettings: unknown = await this.loadData(); const restored = restoreSettings(savedSettings); this.settings = restored.settings;configureLanguage(this.settings.interfaceLanguage,getLanguage());
     if(savedSettings==null&&readerLanguage()==='en'){this.settings.learningGoals='Understand the central claim, concrete examples and practical implications.';this.settings.searchQueries='AI technology and research\nLearning, cognition and society';this.settings.explorationGoals='Find original articles, thoughtful posts, videos and podcasts in my selected interests.';}
     if(savedSettings==null){
       // Pure-plugin zero-backend default: isolated plugin pool, 3-step onboarding, zero personal sources.
@@ -796,7 +795,14 @@ export default class SourceWorkbench extends Plugin implements WorkbenchHost {
         await this.validateStorage(this.settings.directory);
         if(!this.settings.directoryApproved&&this.settings.serviceToken&&!this.app.vault.getAbstractFileByPath(this.settings.directory))throw new Error(uiText("旧配置的阅读目录不存在；请确认位置后保存，不会自动在旧位置创建目录"));
       }
-    }catch(error){this.configurationIssue=error instanceof Error?error.message:uiText("存储位置需检查");try{startupCachePending=!this.settings.archiveDirectory&&!this.settings.usePluginPool&&!restored.repaired&&!this.app.vault.getAbstractFileByPath(this.settings.directory)&&(await this.app.vault.adapter.stat(this.settings.directory))?.type==='folder';}catch{}}
+    } catch (error) {
+      this.configurationIssue = error instanceof Error ? error.message : uiText("存储位置需检查");
+      try {
+        startupCachePending = !this.settings.archiveDirectory && !this.settings.usePluginPool && !restored.repaired
+          && !this.app.vault.getAbstractFileByPath(this.settings.directory)
+          && (await this.app.vault.adapter.stat(this.settings.directory))?.type === 'folder';
+      } catch { /* Keep the original storage issue if the cache check fails. */ }
+    }
     if(this.configurationIssue){this.settings={...this.settings,autoSync:false,autoExplore:false,autoDailyAi:false};if(!startupCachePending&&!this.configurationIssue.includes('大小写或缓存不一致'))new Notice(this.configurationIssue);}
     addIcon(WORKBENCH_ICON_ID, WORKBENCH_ICON_SVG);
     this.createLibrary(); this.registerView(VIEW, leaf => new WorkbenchView(leaf, this));
@@ -898,7 +904,10 @@ export default class SourceWorkbench extends Plugin implements WorkbenchHost {
     })(); });
     this.registerInterval(window.setInterval(() => this.autoExplore(), 60 * 60_000));
     this.registerDomEvent(window, 'focus', () => this.autoExplore());
-    this.registerDomEvent(document, 'visibilitychange', () => { if (!document.hidden) this.autoExplore(); });
+    const visibilityDocument = typeof activeDocument === 'undefined' ? window.document : activeDocument;
+    if (visibilityDocument) this.registerDomEvent(visibilityDocument, 'visibilitychange', () => {
+      if (!visibilityDocument.hidden) this.autoExplore();
+    });
     this.registerInterval(window.setInterval(() => void this.drainKnowledge(), 15_000));
     if (restored.migrated&&!this.configurationIssue) void this.saveSettings().catch(() => new Notice(uiText("旧伴读配置清理未保存，请在连接与设置中保存配置；每日导读配置已保留")));
     if (this.settings.companionEnabled && this.settings.serviceToken) void this.refreshSubscriptions();
@@ -1142,7 +1151,7 @@ export default class SourceWorkbench extends Plugin implements WorkbenchHost {
     for(const id of known){
       const name=id.slice(id.indexOf('/')+1), components=name.split('/');
       let parent=resolved;
-      for(const _component of components)parent=path.dirname(parent);
+      for(let index=0;index<components.length;index++)parent=path.dirname(parent);
       if(path.relative(path.join(parent,...components),resolved)!=='')continue;
       if(parent===path.parse(parent).root||contains(parent,home)||contains(home,parent))continue;
       if(new DiskArchive(home,parent,name).identity===id)return {directory:name,archiveDirectory:parent};
@@ -1596,7 +1605,7 @@ class WorkbenchView extends ItemView {
     });
     // The baseline bridge accepts native actions before the view host starts forwarding them.
     host.nativeActions ??= nativeActions;
-    const onboardingHost = host.onboardingHost;
+    const onboardingHost = host.onboardingHost.bind(host);
     host.onboardingHost = () => {
       const initial = pluginRef.settings;
       const resolveDraft = ({ keepSavedKey, ...draft }: OnboardingModelConfig) => {
@@ -1607,7 +1616,7 @@ class WorkbenchView extends ItemView {
       };
       return {
         ...onboardingHost(),
-        setIcon: nativeActions.setIcon,
+        setIcon: nativeActions.setIcon.bind(nativeActions),
         initialAiConfig: {
           guideUrl: initial.guideUrl,
           guideModel: initial.guideModel,
@@ -1833,7 +1842,7 @@ class ConnectionModal extends Modal {
 }
 class SubscriptionsModal extends Modal {
   private closed = false;
-  private timer?: ReturnType<typeof setTimeout>;
+  private timer?: number;
   constructor(app: App, private plugin: SourceWorkbench, private connection: Settings, private openAdd = false) { super(app); }
   async onOpen() {
     this.modalEl.addClass('sw-subscriptions-modal');
@@ -1848,7 +1857,7 @@ class SubscriptionsModal extends Modal {
     }
   }
   private render(container: HTMLElement, initial: SubscriptionsView) {
-    clearTimeout(this.timer); container.empty();
+    window.clearTimeout(this.timer); container.empty();
     const draft = initial.sources.map(source => structuredClone(source.config)); const categories = structuredClone(initial.categories);
     let revision = initial.revision; let saving = false; let catchupDays = initial.catchupDays ?? 0;
     let collectionScope=initial.collectionScope??'today';
@@ -1954,7 +1963,7 @@ class SubscriptionsModal extends Modal {
       try {
         const next = subscriptionsViewSchema.parse(await this.plugin.service('/v1/subscriptions', undefined, this.connection));
         if (this.closed) return; update(next);
-        if (next.running) this.timer = setTimeout(() => void refreshReceipts(), 2000);
+        if (next.running) this.timer = window.setTimeout(() => void refreshReceipts(), 2000);
         else message.textContent = uiText("检查结束，可点击“同步材料”取得已保存的更新。失败原因见各来源回执。");
       } catch (error) { if (!this.closed) message.textContent = error instanceof Error ? error.message : uiText("读取回执失败"); }
     };
@@ -1963,15 +1972,15 @@ class SubscriptionsModal extends Modal {
       try { await save(); } catch (error) { if (!this.closed) message.textContent = friendlyError(error); }
       finally { if (!this.closed) button.setDisabled(false); }
     })).addButton(button => button.setButtonText(uiText("立即检查更新")).onClick(async () => {
-      button.setDisabled(true); clearTimeout(this.timer);
+      button.setDisabled(true); window.clearTimeout(this.timer);
       try {
         update(subscriptionsViewSchema.parse(await this.plugin.service('/v1/subscriptions/poll', {}, this.connection)));
-        if (!this.closed) { message.textContent = uiText("正在检查已保存的订阅；未保存的输入不会生效。"); this.timer = setTimeout(() => void refreshReceipts(), 1000); }
+        if (!this.closed) { message.textContent = uiText("正在检查已保存的订阅；未保存的输入不会生效。"); this.timer = window.setTimeout(() => void refreshReceipts(), 1000); }
       } catch (error) { if (!this.closed) message.textContent = friendlyError(error); }
       finally { if (!this.closed) button.setDisabled(false); }
     }));
     update(initial);
-    if (initial.running) this.timer = setTimeout(() => void refreshReceipts(), 1000);
+    if (initial.running) this.timer = window.setTimeout(() => void refreshReceipts(), 1000);
     if (this.openAdd) { this.openAdd = false; add(); }
   }
   private renderYoutubeAccess(box: HTMLElement) {
@@ -2004,7 +2013,7 @@ class SubscriptionsModal extends Modal {
     controls();
     void this.plugin.service('/v1/youtube/access', undefined, this.connection).then(value => { if (current()) show(youtubeAccessViewSchema.parse(value)); }).catch(() => { if (current()) message.textContent = uiText("官方接口状态暂不可读，请核对后台连接和版本；现有订阅配置保留。"); });
   }
-  onClose() { this.closed = true; clearTimeout(this.timer); this.contentEl.empty(); }
+  onClose() { this.closed = true; window.clearTimeout(this.timer); this.contentEl.empty(); }
 }
 function friendlyError(error: unknown): string {
   if (error && typeof error === 'object' && 'issues' in error) {
@@ -2121,7 +2130,19 @@ class CategoriesModal extends Modal {
 class ReadingFolderPicker extends SuggestModal<string>{
   private paths:string[]=[];
   constructor(app:App,roots:string[],private choose:(path:string)=>void){super(app);this.setPlaceholder(uiText("选择库内已有的独立阅读文件夹"));
-    const visit=(folder:TFolder)=>{for(const child of folder.children){if(!(child instanceof TFolder))continue;try{readingRoot(child.path);}catch{continue;}try{storageRoot(child.path,app.vault.configDir,roots);this.paths.push(child.path);}catch{}if(roots.some(root=>child.path===root||child.path.startsWith(root+'/'))||child.path===app.vault.configDir)continue;visit(child);}};visit(app.vault.getRoot());
+    const visit = (folder: TFolder) => {
+      for (const child of folder.children) {
+        if (!(child instanceof TFolder)) continue;
+        try { readingRoot(child.path); } catch { continue; }
+        try {
+          storageRoot(child.path, app.vault.configDir, roots);
+          this.paths.push(child.path);
+        } catch { /* An ancestor of a reserved folder can still contain eligible folders. */ }
+        if (roots.some(root => child.path === root || child.path.startsWith(root + '/')) || child.path === app.vault.configDir) continue;
+        visit(child);
+      }
+    };
+    visit(app.vault.getRoot());
   }
   getSuggestions(query:string){return this.paths.filter(path=>path.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>a.localeCompare(b));}
   renderSuggestion(path:string,el:HTMLElement){el.setText(path);}

@@ -2,6 +2,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { request as httpsRequest } from 'node:https';
 import { request as httpRequest } from 'node:http';
+import { clearTimeout, setTimeout } from 'node:timers';
 import { webUrl } from '../core/model';
 import { sourceProxy } from './source-proxy';
 import { HttpsProxyAgent } from 'https-proxy-agent';

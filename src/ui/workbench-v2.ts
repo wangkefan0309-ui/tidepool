@@ -10,6 +10,7 @@ import type { ReadingCardOverwriteTarget, ReadingCardSaveResult } from '../core/
 import type { FullTextResult, WorkbenchCommand, WorkbenchNativeActions, WorkbenchV2Controller } from '../core/phase35-contract';
 import { renderSafeReaderMarkdown } from '../core/safe-markdown';
 import { readerLanguage, uiText } from './i18n';
+import { uiDoc, uiEl } from './dom-helpers';
 import { ImmersiveReader, type ImmersiveReaderHost, type ImmersiveReaderItem, type ImmersiveSessionState } from './immersive-reader';
 import { OnboardingView, type OnboardingHost, type OnboardingPresetPack } from './onboarding';
 
@@ -63,118 +64,118 @@ export interface WorkbenchV2Source {
 export interface CapturedLibrarySession {
   token: unknown;
   sessionNamespace: string;
-  listSummaries(): Promise<WorkbenchV2Summary[]>;
-  listTrashSummaries(): Promise<{ item: WorkbenchV2Summary; deletedAt: string }[]>;
-  readBody(id: string, version: string): Promise<string>;
-  updateProgress(id: string, version: string, progress: ReadingItem['progress'], position?: string): Promise<void>;
-  updateManyProgress(ids: string[], progress: ReadingItem['progress']): Promise<number>;
-  trashItems(ids: string[]): Promise<number>;
-  restoreItems(ids: string[]): Promise<number>;
-  upgradeFullText?(id: string, version: string): Promise<FullTextResult>;
+  listSummaries: () => Promise<WorkbenchV2Summary[]>;
+  listTrashSummaries: () => Promise<{ item: WorkbenchV2Summary; deletedAt: string }[]>;
+  readBody: (id: string, version: string) => Promise<string>;
+  updateProgress: (id: string, version: string, progress: ReadingItem['progress'], position?: string) => Promise<void>;
+  updateManyProgress: (ids: string[], progress: ReadingItem['progress']) => Promise<number>;
+  trashItems: (ids: string[]) => Promise<number>;
+  restoreItems: (ids: string[]) => Promise<number>;
+  upgradeFullText?: (id: string, version: string) => Promise<FullTextResult>;
   createImmersiveHost?: WorkbenchV2Host['createImmersiveHost'];
-  readDiscoveryV2?(): Promise<DiscoveryV2Snapshot>;
-  runDiscoveryV2?(options?: { date?: string; retryFailed?: boolean; retryUnknown?: boolean }): Promise<DiscoveryV2Run>;
-  retryDiscoveryV2Save?(): Promise<DiscoveryV2Run | null>;
-  voteDiscoveryV2?(url: string, vote: 'up' | 'down'): Promise<string>;
-  dismissDiscoveryV2?(url: string): Promise<void>;
-  collectDiscoveryV2Item?(url: string): Promise<{ item: WorkbenchV2Summary; degraded: boolean; reason?: string }>;
-  readGithubV2?(): Promise<GithubV2Snapshot>;
-  refreshGithubCandidates?(forceRefresh?: boolean): Promise<GithubCandidateBoard>;
-  teardownGithubRepo?(candidate: GithubCandidate, refresh?: boolean, retryUnknown?: boolean): Promise<GithubTeardown>;
-  retryGithubTeardownSave?(repoFullName: string): Promise<GithubTeardown | null>;
-  dismissGithubRepo?(repoFullName: string): Promise<void>;
-  saveGithubTeardownToLibrary?(candidate: GithubCandidate, teardown: GithubTeardown): Promise<WorkbenchV2Summary>;
-  handoffGithubTeardownToClaudian?(candidate: GithubCandidate, teardown: GithubTeardown): Promise<string>;
-  saveGithubTeardownCardToVault?(
+  readDiscoveryV2?: () => Promise<DiscoveryV2Snapshot>;
+  runDiscoveryV2?: (options?: { date?: string; retryFailed?: boolean; retryUnknown?: boolean }) => Promise<DiscoveryV2Run>;
+  retryDiscoveryV2Save?: () => Promise<DiscoveryV2Run | null>;
+  voteDiscoveryV2?: (url: string, vote: 'up' | 'down') => Promise<string>;
+  dismissDiscoveryV2?: (url: string) => Promise<void>;
+  collectDiscoveryV2Item?: (url: string) => Promise<{ item: WorkbenchV2Summary; degraded: boolean; reason?: string }>;
+  readGithubV2?: () => Promise<GithubV2Snapshot>;
+  refreshGithubCandidates?: (forceRefresh?: boolean) => Promise<GithubCandidateBoard>;
+  teardownGithubRepo?: (candidate: GithubCandidate, refresh?: boolean, retryUnknown?: boolean) => Promise<GithubTeardown>;
+  retryGithubTeardownSave?: (repoFullName: string) => Promise<GithubTeardown | null>;
+  dismissGithubRepo?: (repoFullName: string) => Promise<void>;
+  saveGithubTeardownToLibrary?: (candidate: GithubCandidate, teardown: GithubTeardown) => Promise<WorkbenchV2Summary>;
+  handoffGithubTeardownToClaudian?: (candidate: GithubCandidate, teardown: GithubTeardown) => Promise<string>;
+  saveGithubTeardownCardToVault?: (
     candidate: GithubCandidate,
     teardown: GithubTeardown,
     onConflict?: 'abort' | 'rename' | 'overwrite',
     overwriteTarget?: ReadingCardOverwriteTarget,
-  ): Promise<ReadingCardSaveResult>;
+  ) => Promise<ReadingCardSaveResult>;
 }
 
 export interface WorkbenchV2Host {
-  needsOnboarding(): boolean;
-  onboardingHost(): OnboardingHost;
-  poolDisplayPath(): string;
-  libraryToken?(): unknown;
-  captureLibrarySession?(): CapturedLibrarySession;
+  needsOnboarding: () => boolean;
+  onboardingHost: () => OnboardingHost;
+  poolDisplayPath: () => string;
+  libraryToken?: () => unknown;
+  captureLibrarySession?: () => CapturedLibrarySession;
   guideConfigured: boolean;
   companionEnabled: boolean;
   companionSummary?: string;
   syncSummary?: string;
   configurationIssue?: string;
 
-  listSummaries(): Promise<WorkbenchV2Summary[]>;
-  listTrashSummaries(): Promise<{ item: WorkbenchV2Summary; deletedAt: string }[]>;
-  readBody(id: string, version: string): Promise<string>;
-  updateProgress(id: string, version: string, progress: ReadingItem['progress'], position?: string): Promise<void>;
-  updateManyProgress(ids: string[], progress: ReadingItem['progress']): Promise<number>;
-  trashItems(ids: string[]): Promise<number>;
-  restoreItems(ids: string[]): Promise<number>;
+  listSummaries: () => Promise<WorkbenchV2Summary[]>;
+  listTrashSummaries: () => Promise<{ item: WorkbenchV2Summary; deletedAt: string }[]>;
+  readBody: (id: string, version: string) => Promise<string>;
+  updateProgress: (id: string, version: string, progress: ReadingItem['progress'], position?: string) => Promise<void>;
+  updateManyProgress: (ids: string[], progress: ReadingItem['progress']) => Promise<number>;
+  trashItems: (ids: string[]) => Promise<number>;
+  restoreItems: (ids: string[]) => Promise<number>;
 
-  clipUrl(url: string): Promise<{ item: WorkbenchV2Summary; degraded: boolean; reason?: string }>;
-  importLocalFile(): Promise<WorkbenchV2Summary | null>;
-  openOriginal(url: string): void;
-  openNoteFile?(path: string): Promise<void>;
-  renderMarkdown(markdown: string, container: HTMLElement, sourcePath: string): Promise<void>;
+  clipUrl: (url: string) => Promise<{ item: WorkbenchV2Summary; degraded: boolean; reason?: string }>;
+  importLocalFile: () => Promise<WorkbenchV2Summary | null>;
+  openOriginal: (url: string) => void;
+  openNoteFile?: (path: string) => Promise<void>;
+  renderMarkdown: (markdown: string, container: HTMLElement, sourcePath: string) => Promise<void>;
 
-  listDirectSources(): WorkbenchV2Source[];
-  presetPacks(): OnboardingPresetPack[];
-  addDirectSource(input: { url: string; name?: string; category?: string }): Promise<WorkbenchV2Source>;
-  toggleDirectSource(id: string, enabled: boolean): Promise<void>;
-  toggleSourceAutoFullText?(id: string, enabled: boolean): Promise<void>;
-  upgradeFullText?(id: string, version: string): Promise<FullTextResult>;
+  listDirectSources: () => WorkbenchV2Source[];
+  presetPacks: () => OnboardingPresetPack[];
+  addDirectSource: (input: { url: string; name?: string; category?: string }) => Promise<WorkbenchV2Source>;
+  toggleDirectSource: (id: string, enabled: boolean) => Promise<void>;
+  toggleSourceAutoFullText?: (id: string, enabled: boolean) => Promise<void>;
+  upgradeFullText?: (id: string, version: string) => Promise<FullTextResult>;
   nativeActions?: WorkbenchNativeActions;
-  removeDirectSource(id: string): Promise<void>;
-  syncDirectSource(id: string): Promise<{ imported: number; status: 'ok' | 'not_modified' | 'error'; errorCode?: string; errorMessage?: string }>;
-  syncAllDirectSources(onProgress?: (done: number, total: number, name: string) => void): Promise<{ totalImported: number; errors: number; totalSources: number }>;
-  importOpml(): Promise<number>;
-  exportOpml(): Promise<string>;
-  applyPresetPack(packId: string): Promise<number>;
+  removeDirectSource: (id: string) => Promise<void>;
+  syncDirectSource: (id: string) => Promise<{ imported: number; status: 'ok' | 'not_modified' | 'error'; errorCode?: string; errorMessage?: string }>;
+  syncAllDirectSources: (onProgress?: (done: number, total: number, name: string) => void) => Promise<{ totalImported: number; errors: number; totalSources: number }>;
+  importOpml: () => Promise<number>;
+  exportOpml: () => Promise<string>;
+  applyPresetPack: (packId: string) => Promise<number>;
 
-  readHistoryHighlights?(): Promise<HistoryArchive>;
-  readExploration?(): Promise<ExplorationRecommendation[]>;
-  exploreNow?(): Promise<string>;
-  collectExploration?(item: ExplorationRecommendation): Promise<string>;
-  dismissExploration?(id: string): Promise<void>;
-  readProjectReport?(): Promise<ProjectReportRun | undefined>;
-  generateProject?(): Promise<string>;
+  readHistoryHighlights?: () => Promise<HistoryArchive>;
+  readExploration?: () => Promise<ExplorationRecommendation[]>;
+  exploreNow?: () => Promise<string>;
+  collectExploration?: (item: ExplorationRecommendation) => Promise<string>;
+  dismissExploration?: (id: string) => Promise<void>;
+  readProjectReport?: () => Promise<ProjectReportRun | undefined>;
+  generateProject?: () => Promise<string>;
 
-  readDiscoveryV2?(): Promise<DiscoveryV2Snapshot>;
-  runDiscoveryV2?(options?: { date?: string; retryFailed?: boolean; retryUnknown?: boolean }): Promise<DiscoveryV2Run>;
-  retryDiscoveryV2Save?(): Promise<DiscoveryV2Run | null>;
-  voteDiscoveryV2?(url: string, vote: 'up' | 'down'): Promise<string>;
-  dismissDiscoveryV2?(url: string): Promise<void>;
-  collectDiscoveryV2Item?(url: string): Promise<{ item: WorkbenchV2Summary; degraded: boolean; reason?: string }>;
+  readDiscoveryV2?: () => Promise<DiscoveryV2Snapshot>;
+  runDiscoveryV2?: (options?: { date?: string; retryFailed?: boolean; retryUnknown?: boolean }) => Promise<DiscoveryV2Run>;
+  retryDiscoveryV2Save?: () => Promise<DiscoveryV2Run | null>;
+  voteDiscoveryV2?: (url: string, vote: 'up' | 'down') => Promise<string>;
+  dismissDiscoveryV2?: (url: string) => Promise<void>;
+  collectDiscoveryV2Item?: (url: string) => Promise<{ item: WorkbenchV2Summary; degraded: boolean; reason?: string }>;
 
-  readGithubV2?(): Promise<GithubV2Snapshot>;
-  refreshGithubCandidates?(forceRefresh?: boolean): Promise<GithubCandidateBoard>;
-  teardownGithubRepo?(candidate: GithubCandidate, refresh?: boolean, retryUnknown?: boolean): Promise<GithubTeardown>;
-  retryGithubTeardownSave?(repoFullName: string): Promise<GithubTeardown | null>;
-  dismissGithubRepo?(repoFullName: string): Promise<void>;
-  saveGithubTeardownToLibrary?(candidate: GithubCandidate, teardown: GithubTeardown): Promise<WorkbenchV2Summary>;
-  handoffGithubTeardownToClaudian?(candidate: GithubCandidate, teardown: GithubTeardown): Promise<string>;
-  saveGithubTeardownCardToVault?(
+  readGithubV2?: () => Promise<GithubV2Snapshot>;
+  refreshGithubCandidates?: (forceRefresh?: boolean) => Promise<GithubCandidateBoard>;
+  teardownGithubRepo?: (candidate: GithubCandidate, refresh?: boolean, retryUnknown?: boolean) => Promise<GithubTeardown>;
+  retryGithubTeardownSave?: (repoFullName: string) => Promise<GithubTeardown | null>;
+  dismissGithubRepo?: (repoFullName: string) => Promise<void>;
+  saveGithubTeardownToLibrary?: (candidate: GithubCandidate, teardown: GithubTeardown) => Promise<WorkbenchV2Summary>;
+  handoffGithubTeardownToClaudian?: (candidate: GithubCandidate, teardown: GithubTeardown) => Promise<string>;
+  saveGithubTeardownCardToVault?: (
     candidate: GithubCandidate,
     teardown: GithubTeardown,
     onConflict?: 'abort' | 'rename' | 'overwrite',
     overwriteTarget?: ReadingCardOverwriteTarget,
-  ): Promise<ReadingCardSaveResult>;
-  openVaultNote?(path: string): Promise<void>;
+  ) => Promise<ReadingCardSaveResult>;
+  openVaultNote?: (path: string) => Promise<void>;
 
-  syncCompanion?(): Promise<string>;
-  handoffClaudian?(item: WorkbenchV2Summary): Promise<string>;
+  syncCompanion?: () => Promise<string>;
+  handoffClaudian?: (item: WorkbenchV2Summary) => Promise<string>;
   claudianAvailable?: boolean;
-  openSettings(section?: string): void;
-  createImmersiveHost?(callbacks: {
+  openSettings: (section?: string) => void;
+  createImmersiveHost?: (callbacks: {
     onNavigate: (delta: -1 | 1) => void;
     onClose: () => void;
     onFullscreenChange: (fullscreen: boolean) => void;
     onTrash: (item: ImmersiveReaderItem) => Promise<void>;
     onProgressUpdated: (item: ImmersiveReaderItem, progress: ReadingItem['progress'], position: string) => Promise<void>;
     onBackgroundError?: (message: string) => void;
-  }): ImmersiveReaderHost;
+  }) => ImmersiveReaderHost;
 }
 
 const KIND_LABELS: Record<WorkbenchV2Source['kind'], { zh: string; en: string }> = {
@@ -188,10 +189,7 @@ const KIND_LABELS: Record<WorkbenchV2Source['kind'], { zh: string; en: string }>
 const PAGE_SIZE = 30;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (text) node.textContent = text;
-  return node;
+  return uiEl(tag, cls || undefined, text || undefined);
 }
 
 function setSelectValue(select: HTMLSelectElement, value: string) {
@@ -299,6 +297,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
 
   // Persistent DOM shell slots so background refreshes never detach/reload the mounted ImmersiveReader or YouTube iframe
   private shellEl: HTMLElement | null = null;
+  private mainEl: HTMLElement | null = null;
   private sidebarSlot: HTMLElement | null = null;
   private bannerSlot: HTMLElement | null = null;
   private tabHeaderSlot: HTMLElement | null = null;
@@ -434,6 +433,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
     this.root.append(shell);
 
     this.shellEl = shell;
+    this.mainEl = main;
     this.sidebarSlot = sidebarSlot;
     this.bannerSlot = bannerSlot;
     this.tabHeaderSlot = tabHeaderSlot;
@@ -712,7 +712,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
       return;
     }
 
-    const doc = this.root.ownerDocument ?? document;
+    const doc = uiDoc(this.root);
     const activeElement = doc.activeElement;
     const activeHtml = activeElement && activeElement.nodeType === 1 ? activeElement as HTMLElement : null;
     const focusInsideReader = Boolean(activeHtml && this.readerPaneEl?.contains(activeHtml));
@@ -764,6 +764,8 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
       this.readerFullscreen = false;
       this.shellEl!.classList.remove('is-reader-fullscreen');
       this.teardownActiveImmersive(true);
+      this.mainEl?.classList.remove('has-reader');
+      this.splitEl!.classList.remove('has-reader');
       this.splitEl!.classList.add('is-hidden');
       this.otherTabSlot!.classList.remove('is-hidden');
       if (this.tab === 'discover') this.renderDiscoverView(this.otherTabSlot!);
@@ -784,7 +786,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
       'x',
       '×',
       this.t('关闭提示', 'Dismiss'),
-      Boolean(this.host.nativeActions?.setIcon),
+      this.host.nativeActions?.setIcon ? true : false,
     );
     closeBtn.addEventListener('click', onClose);
     banner.append(closeBtn);
@@ -835,7 +837,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
 
     // Unified right-side workbench actions aligned on the same row as primary navigation tabs
     const actions = el('div', 'gl-topbar-actions');
-    const iconOnly = Boolean(this.host.nativeActions?.setIcon);
+    const iconOnly = this.host.nativeActions?.setIcon ? true : false;
 
     const clipTopBtn = this.makeIconBtn(
       'gl-text-button gl-topbar-action',
@@ -1566,7 +1568,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
             this.ghTeardownBusyRepo = key;
             void this.runAction(async () => {
               try {
-                const td = await runTeardown(cand, Boolean(existingTd));
+                await runTeardown(cand, Boolean(existingTd));
                 this.selectedGithubRepo = key;
                 return this.t(`已完成 ${cand.repoFullName} 拆解。`, `Teardown ready for ${cand.repoFullName}.`);
               } finally {
@@ -1587,7 +1589,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
               this.ghTeardownBusyRepo = key;
               void this.runAction(async () => {
                 try {
-                  const td = await runTeardown(cand, Boolean(existingTd), true);
+                  await runTeardown(cand, Boolean(existingTd), true);
                   this.selectedGithubRepo = key;
                   return this.t(`已完成 ${cand.repoFullName} 拆解。`, `Teardown ready for ${cand.repoFullName}.`);
                 } finally {
@@ -2532,6 +2534,8 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
     // If a video/article is open while the current filter (e.g. "Unread") becomes empty, keep the live reader mounted!
     if (listItems.length === 0 && !selected) {
       this.teardownActiveImmersive(true);
+      this.mainEl?.classList.remove('has-reader');
+      this.splitEl!.classList.remove('has-reader');
       this.splitEl!.classList.add('is-hidden');
       const empty = el('div', 'gl-empty-card');
       empty.append(el('h2', '', opts.emptyTitle), el('p', 'gl-muted', opts.emptyBody));
@@ -2540,6 +2544,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
     }
 
     const layout = this.splitEl!;
+    this.mainEl?.classList.toggle('has-reader', Boolean(selected));
     layout.className = `gl-split${selected ? ' has-reader' : ''}${selected && this.readerFullscreen ? ' is-reader-fullscreen' : ''}`;
 
     // Feed/List column updated in-place without detaching the live reader pane
@@ -2703,19 +2708,25 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
         },
       });
       const upgradeFt = session.upgradeFullText ?? this.host.upgradeFullText;
-      const immersiveHost: ImmersiveReaderHost = Object.assign(Object.create(baseImmersiveHost), {
-        nativeActions: baseImmersiveHost.nativeActions ?? this.host.nativeActions,
-        upgradeFullText: baseImmersiveHost.upgradeFullText
-          ?? (upgradeFt ? ((it: ImmersiveReaderItem) => upgradeFt(it.id, it.version)) : undefined),
-        onFullTextUpdated: async (updated: ImmersiveReaderItem) => {
-          if (this.disposed || this.currentLibraryToken() !== session.token) return;
-          const updatedSummary: WorkbenchV2Summary = { ...selected, ...updated };
-          this.selectedBodyCache.delete(`${session.sessionNamespace}:${itemKey(updatedSummary)}`);
-          await this.refresh();
-          const refreshed = this.items.find(i => i.id === updatedSummary.id && i.version === updatedSummary.version) ?? updatedSummary;
-          this.selectItem(refreshed, session);
+      const baseUpgradeFullText = baseImmersiveHost.upgradeFullText
+        ? (it: ImmersiveReaderItem) => baseImmersiveHost.upgradeFullText!(it)
+        : undefined;
+      const immersiveHost: ImmersiveReaderHost = Object.assign(
+        Object.create(baseImmersiveHost) as ImmersiveReaderHost,
+        {
+          nativeActions: baseImmersiveHost.nativeActions ?? this.host.nativeActions,
+          upgradeFullText: baseUpgradeFullText
+            ?? (upgradeFt ? ((it: ImmersiveReaderItem) => upgradeFt(it.id, it.version)) : undefined),
+          onFullTextUpdated: async (updated: ImmersiveReaderItem) => {
+            if (this.disposed || this.currentLibraryToken() !== session.token) return;
+            const updatedSummary: WorkbenchV2Summary = { ...selected, ...updated };
+            this.selectedBodyCache.delete(`${session.sessionNamespace}:${itemKey(updatedSummary)}`);
+            await this.refresh();
+            const refreshed = this.items.find(i => i.id === updatedSummary.id && i.version === updatedSummary.version) ?? updatedSummary;
+            this.selectItem(refreshed, session);
+          },
         },
-      });
+      );
       const savedSession = this.readerSessions.get(sessionKey);
       this.activeImmersiveSessionKey = sessionKey;
       this.activeImmersiveToken = token;
@@ -2818,7 +2829,7 @@ export class WorkbenchV2 implements WorkbenchV2Controller {
     pane.append(head);
 
     if (item.gaps.length > 0 && item.coverage === 'metadata') {
-      const note = el('div', 'gl-banner', item.gaps[0]!);
+      const note = el('div', 'gl-banner', item.gaps[0]);
       pane.append(note);
     }
 

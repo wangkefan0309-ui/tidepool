@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hasC0Control } from './control-characters';
 import { DirectFetchError, githubApiOrigin, githubTokenPattern, safeFetch, type HttpTransport } from './direct-fetch';
 import { htmlText, parseDirectHtml } from './direct-html';
 import { localDate } from './local-date';
@@ -6,7 +7,7 @@ import { decodeBase64, type FileStore } from './model';
 import { repositoryName, repositoryUrl } from './project-report';
 import { ChatCompletionError, sendChatCompletion, type ChatPostTransport, type LlmConfig } from './reader-chat';
 import { lexicalTerms, oneLine, trimText } from './source-text';
-import { asList, asText, field, mapWithConcurrency, parseModelJson, redactSecret } from './structured';
+import { asText, field, mapWithConcurrency, parseModelJson, redactSecret } from './structured';
 import { cleanGeneratedMarkdown } from './vault-notes';
 import { WorkbenchState } from './workbench-state';
 
@@ -15,7 +16,7 @@ type CandidateSource = z.infer<typeof sourceSchema>;
 
 const candidateSchema = z.object({
   repoFullName: repositoryName,
-  url: z.string().url(),
+  url: z.url(),
   description: z.string().max(500),
   language: z.string().max(80).optional(),
   stars: z.number().int().nonnegative().optional(),
@@ -139,7 +140,7 @@ async function githubSearchCandidates(transport: HttpTransport, options: GithubC
     q: 'pushed:>=' + after + ' archived:false fork:false is:public stars:>=10',
     sort: 'updated', order: 'desc', per_page: '45',
   });
-  const json = await githubJson('/search/repositories?' + query, transport, options);
+  const json = await githubJson('/search/repositories?' + query.toString(), transport, options);
   const items = field(json, 'items');
   if (!Array.isArray(items)) throw new DirectFetchError('parse', githubApiOrigin + '/search/repositories');
   return items.slice(0, 45).flatMap(item => {
@@ -283,13 +284,9 @@ export async function fetchGithubCandidates(
 }
 
 const shaSchema = z.string().regex(/^[a-f0-9]{40}$/i);
-const treePath = z.string().min(1).max(1_000).refine(path => !/[\x00-\x1f\x7f\\]/.test(path)
+const treePath = z.string().min(1).max(1_000).refine(path => !hasC0Control(path) && !/[\x7f\\]/.test(path)
   && path.split('/').every(part => part && part !== '.' && part !== '..'));
 const treeEntrySchema = z.object({ path: treePath, type: z.enum(['tree', 'blob', 'commit']) }).strict();
-const manifestSchema = z.object({ path: z.string().min(1).max(1_000), content: z.string().max(6_000) }).strict();
-const releaseSchema = z.object({
-  tagName: z.string().min(1).max(240), name: z.string().max(240), notes: z.string().max(4_000), publishedAt: z.iso.datetime().optional(),
-}).strict();
 
 export interface RepoSourceEvidence {
   repoFullName: string;
@@ -298,8 +295,8 @@ export interface RepoSourceEvidence {
   readme: string | null;
   tree: Array<z.infer<typeof treeEntrySchema>>;
   treeTruncated: boolean;
-  manifest: z.infer<typeof manifestSchema> | null;
-  release: z.infer<typeof releaseSchema> | null;
+  manifest: { path: string; content: string } | null;
+  release: { tagName: string; name: string; notes: string; publishedAt?: string } | null;
   unavailable: Array<'readme' | 'manifest' | 'release'>;
 }
 

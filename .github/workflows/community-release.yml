@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -25,11 +25,9 @@ jobs:
           node-version: '22'
           cache: npm
       - name: Check the release tag
+        shell: bash
         run: |
-          $version = (Get-Content -Raw -LiteralPath 'manifest.json' | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_NAME -cne $version) {
-            throw 'The Git tag must match the plugin manifest version.'
-          }
+          node -e "if (require('./manifest.json').version !== process.env.GITHUB_REF_NAME) throw new Error('The Git tag must match the plugin manifest version.')"
       - run: npm ci
       - run: npm run lint
       - run: npm run verify

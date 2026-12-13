@@ -7,7 +7,7 @@
 <p align="center"><em>Catch the web's tide outside your vault. Keep only what lasts.</em><br>Obsidian을 위한 로컬 우선(Local-first) RSS · YouTube · 팟캐스트 · 웹 클리핑 워크벤치. 정리되지 않은 원본 피드는 플러그인 전용 격리 풀에 보관하고, 하이라이트와 사유를 거쳐 선별한 정독 카드와 주제 Wiki만 Vault에 저장합니다.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v1.0.0-22615c" alt="버전: v1.0.0">
+  <img src="https://img.shields.io/badge/version-v1.0.1-22615c" alt="버전: v1.0.1">
   <img src="https://img.shields.io/badge/Obsidian-desktop%201.13%2B-7454aa" alt="Obsidian: 데스크톱 1.13 이상">
   <img src="https://img.shields.io/badge/backend-none%20required-2c5d63" alt="백엔드 불필요">
   <img src="https://img.shields.io/badge/license-MIT-4c6c6c" alt="라이선스: MIT">
@@ -100,7 +100,7 @@
 
 v1.0.0에서는 일반적으로 보조 서버가 필요하지 않습니다. 백그라운드 상시 폴링, Bilibili RSSHub, 서버 PDF 추출, X 검색이 필요할 때만 실행하세요.
 
-1. [1.0.0 소스 ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip)을 풀고 **Node.js 22.13 이상**에서 다음을 실행합니다.
+1. [1.0.1 소스 ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.1.zip)을 풀고 **Node.js 22.13 이상**에서 다음을 실행합니다.
 
    ```sh
    npm ci

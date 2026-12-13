@@ -5,7 +5,7 @@ const overlaps = (a: string, b: string) => a === b || a.startsWith(b + '/') || b
 
 export function vaultNotePath(value: string): string {
   const path = vaultRelativePath(value);
-  if (/[#\[\]^\x7f]/.test(path)) throw new Error('笔记路径包含 Obsidian 保留字符');
+  if (/[#[\]^\x7f]/.test(path)) throw new Error('笔记路径包含 Obsidian 保留字符');
   return path;
 }
 
@@ -497,7 +497,7 @@ export function cleanGeneratedMarkdown(markdown: string): string {
 type YamlValue = string | number | null | readonly string[];
 function sanitizeYamlValue(value: YamlValue): YamlValue {
   if (typeof value === 'string') return escapeTemplaterSyntax(value);
-  if (Array.isArray(value)) return value.map(item => escapeTemplaterSyntax(item));
+  if (Array.isArray(value)) return value.map(escapeTemplaterSyntax);
   return value;
 }
 
@@ -532,7 +532,7 @@ function stripYamlNodeProps(value: string): string {
   let text = value.trim();
   // Strip any combination/order of YAML node properties: tags (`!!str`, `!<uri>`, `!local`) and anchors (`&anchor`).
   while (true) {
-    const next = text.replace(/^(?:!![\w.-]+|!<[^>]+>|![\w.-]*|&[^\s,\[\]{}]+)(?:[ \t]+|$)/, '').trimStart();
+    const next = text.replace(/^(?:!![\w.-]+|!<[^>]+>|![\w.-]*|&[^\s,[\]{}]+)(?:[ \t]+|$)/, '').trimStart();
     if (next === text) break;
     text = next;
   }
@@ -647,7 +647,7 @@ function yamlKeyName(node: unknown, doc: Document): string | undefined {
     if (isScalar(node) && typeof node.value === 'symbol' && node.value.description === '<<') {
       return '<<';
     }
-    const val = isNode(node) ? node.toJS(doc, { maxAliasCount: 50 }) : node;
+    const val: unknown = isNode(node) ? node.toJS(doc, { maxAliasCount: 50 }) : node;
     if (typeof val === 'symbol' && val.description === '<<') {
       return '<<';
     }
@@ -681,11 +681,11 @@ function readNoteScalarFromYaml(metadata: string, key: string): { handled: true;
     if (explicitMatches.length > 1) return { handled: true, value: undefined };
     if (explicitMatches.length === 1) {
       const pair = explicitMatches[0]!;
-      const rawVal = isNode(pair.value) ? pair.value.toJS(doc, { maxAliasCount: 50 }) : pair.value;
+      const rawVal: unknown = isNode(pair.value) ? pair.value.toJS(doc, { maxAliasCount: 50 }) : pair.value;
       return { handled: true, value: yamlPrimitiveString(rawVal) };
     }
     // Check merged keys (e.g. `<<: *anchor`) when no explicit pair exists.
-    const js = doc.toJS({ maxAliasCount: 50 });
+    const js: unknown = doc.toJS({ maxAliasCount: 50 });
     if (js && typeof js === 'object' && !Array.isArray(js) && Object.prototype.hasOwnProperty.call(js, key)) {
       return { handled: true, value: yamlPrimitiveString((js as Record<string, unknown>)[key]) };
     }
@@ -725,7 +725,8 @@ function takeNoteMetadataFromYaml(
             return metadata.slice(part.range[0], part.range[1]).replace(/[ \t]*\r?\n[ \t]*/g, ' ').trim();
           }
           if (isScalar(part)) {
-            return typeof part.source === 'string' && part.source ? part.source : String(part.value ?? '');
+            if (typeof part.source === 'string' && part.source) return part.source;
+            return typeof part.value === 'string' ? part.value : yamlPrimitiveString(part.value) ?? '';
           }
           return '';
         })
@@ -1089,7 +1090,7 @@ function parseYamlFlowSequence(raw: string): string[] | null {
       if (!closed) return null;
       const token = raw.slice(i, end).replace(/[ \t]*\r?\n[ \t]*/g, ' ');
       try {
-        const parsed = JSON.parse(token);
+        const parsed: unknown = JSON.parse(token);
         if (typeof parsed === 'string' && parsed) items.push(parsed);
       } catch {
         return null;

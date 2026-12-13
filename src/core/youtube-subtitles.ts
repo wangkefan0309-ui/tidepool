@@ -1,9 +1,10 @@
-import { XMLValidator } from 'fast-xml-parser';
 import { z } from 'zod';
+import { hasC0Control } from './control-characters';
 import { DirectFetchError, safeFetch, type HttpTransport } from './direct-fetch';
 import { escapeHtml, parseDirectHtml } from './direct-html';
 import { checkReadingPath, hash, itemSchema, readingRoot, type FileStore } from './model';
 import { asList, asRecord, asText, field } from './structured';
+import { isValidXml } from './xml-validation';
 
 export interface SubtitleCue {
   startMs: number;
@@ -129,7 +130,7 @@ function parseJson3(raw: string): SubtitleCue[] {
 }
 
 function parseTimedText(raw: string): SubtitleCue[] {
-  if (/<!DOCTYPE\b/i.test(raw) || XMLValidator.validate(raw) !== true) return [];
+  if (/<!DOCTYPE\b/i.test(raw) || !isValidXml(raw)) return [];
   const xml = raw.replace(/<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>/g,
     (_, value?: string) => value === undefined ? '' : escapeHtml(value));
   if (!/^(?:<\?xml\s[^?]*\?>\s*)?<(?:transcript|timedtext)(?:\s|>)/i.test(xml.trimStart())) return [];
@@ -195,7 +196,7 @@ export function groupTranscriptParagraphs(
 /** Pass these arguments directly to a process with shell execution disabled. */
 export function buildYtDlpArgs(videoId: string, outputDir: string, preferredLangs = defaultLanguages): string[] {
   if (!videoIdPattern.test(videoId)) throw new Error('YouTube 视频编号无效');
-  if (!outputDir.trim() || /[\x00-\x1f]/.test(outputDir)) throw new Error('字幕输出目录无效');
+  if (!outputDir.trim() || hasC0Control(outputDir)) throw new Error('字幕输出目录无效');
   const languages = preferredLangs.length ? preferredLangs : defaultLanguages;
   if (languages.some(language => !languagePattern.test(language))) throw new Error('字幕语言代码无效');
   const selectors = [...new Set(languages.map(language => language + '(?:-[A-Za-z0-9]+)*'))];
@@ -215,7 +216,7 @@ function embeddedPlayer(raw: string): unknown {
   let attempts = 0;
   for (const match of raw.matchAll(assignment)) {
     if (++attempts > 4) break;
-    const start = match.index! + match[0].length;
+    const start = match.index + match[0].length;
     let depth = 0;
     let quoted = false;
     let escaped = false;

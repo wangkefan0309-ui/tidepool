@@ -7,7 +7,7 @@
 <p align="center"><em>Catch the web's tide outside your vault. Keep only what lasts.</em><br>A local-first RSS, YouTube, podcast, and web-clipping workbench for Obsidian. Raw feeds stay in an isolated pool; only the highlights, reading cards, and topic Wiki notes you choose enter your vault.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v1.0.0-22615c" alt="Version: v1.0.0">
+  <img src="https://img.shields.io/badge/version-v1.0.1-22615c" alt="Version: v1.0.1">
   <img src="https://img.shields.io/badge/Obsidian-desktop%201.13%2B-7454aa" alt="Obsidian: Desktop ≥ 1.13">
   <img src="https://img.shields.io/badge/backend-none%20required-2c5d63" alt="Backend: None required">
   <img src="https://img.shields.io/badge/license-MIT-4c6c6c" alt="License: MIT">
@@ -100,7 +100,7 @@ You decide which features to enable. Nothing forces a paid subscription or cloud
 
 Most users do not need the companion service in v1.0.0. Run it only if you want unattended background polling while Obsidian is closed, Bilibili RSSHub integration, PDF extraction via server, or optional X search:
 
-1. Download and extract the [1.0.0 source ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip). With **Node.js 22.13 or later**, run:
+1. Download and extract the [1.0.1 source ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.1.zip). With **Node.js 22.13 or later**, run:
 
    ```sh
    npm ci

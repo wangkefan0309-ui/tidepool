@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { promises as fs } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { hasC0Control } from '../core/control-characters';
 import { checkReadingPath } from '../core/model';
 import { storageRoot } from '../core/storage';
 import type { WikiTarget } from '../core/portable-wiki';
@@ -8,11 +9,20 @@ import { contains, inspect, safeChain, writeAtomicFile } from './disk-archive';
 
 export async function wikiTarget(vault: string, configDir: string, input: string, corpora: string[]): Promise<WikiTarget> {
   const raw = input.trim(), home = path.resolve(vault);
-  if (!raw || /[\x00-\x1f]/.test(raw) || raw.split(/[\\/]/).some(part => part === '.' || part === '..' || /Rocker|摇杆/i.test(part))) throw new Error('请选择独立的知识库文件夹');
+  if (!raw || hasC0Control(raw) || raw.split(/[\\/]/).some(part => part === '.' || part === '..' || /Rocker|摇杆/i.test(part))) throw new Error('请选择独立的知识库文件夹');
   const target = path.isAbsolute(raw) ? path.resolve(raw) : path.join(home, storageRoot(raw,configDir));
   if (contains(target,home) || target === path.parse(target).root) throw new Error('知识库需要独立文件夹，不能使用 Vault 或磁盘根目录');
   const relative = contains(home,target) ? storageRoot(path.relative(home,target).split(path.sep).join('/'),configDir) : '';
-  if (!relative && target.split(path.sep).slice(1).some(part => !part || /^\.(?:obsidian|git)$/i.test(part) || /[<>:"|?*]/.test(part) || /[. ]$/.test(part))) throw new Error('知识库路径包含不允许的目录名称');
+  if (!relative) {
+    const parts = target.split(path.sep).slice(1);
+    const configParts = configDir.replaceAll('\\', '/').normalize('NFC').toLowerCase().split('/').filter(Boolean);
+    const containsConfigPath = configParts.length > 0 && parts.some((_, index) => configParts.every(
+      (name, offset) => parts[index + offset]?.normalize('NFC').toLowerCase() === name,
+    ));
+    if (containsConfigPath || parts.some(part => !part || part.toLowerCase() === '.git' || /[<>:"|?*]/.test(part) || /[. ]$/.test(part))) {
+      throw new Error('知识库路径包含不允许的目录名称');
+    }
+  }
   if (corpora.some(root => contains(root,target) || contains(target,root))) throw new Error('知识库与阅读语料库需要各自独立的目录');
   await safeChain(target);
   for(let parent=target;parent!==path.parse(parent).root;parent=path.dirname(parent)) {

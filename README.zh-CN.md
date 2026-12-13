@@ -7,7 +7,7 @@
 <p align="center"><em>把互联网的潮水留在池中，只带走值得入库的贝壳。</em><br>一款面向 Obsidian 的本地优先信息源与精读工作台。纯插件零后台即可订阅 RSS、YouTube、播客与剪藏网页；原始信息流留在独立隔离池，不污染笔记库，只有经你划线与思考沉淀的精读卡和主题 Wiki 才写入 Vault。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v1.0.0-22615c" alt="版本: v1.0.0">
+  <img src="https://img.shields.io/badge/version-v1.0.1-22615c" alt="版本: v1.0.1">
   <img src="https://img.shields.io/badge/Obsidian-desktop%201.13%2B-7454aa" alt="Obsidian: 桌面版 ≥ 1.13">
   <img src="https://img.shields.io/badge/%E7%BA%AF%E6%8F%92%E4%BB%B6-%E9%BB%98%E8%AE%A4%E9%9B%B6%E5%90%8E%E5%8F%B0-2c5d63" alt="纯插件：默认零后台">
   <img src="https://img.shields.io/badge/license-MIT-4c6c6c" alt="许可证: MIT">
@@ -100,7 +100,7 @@
 
 v1.0.0 默认不需要伴侣服务。只有在需要后台定时轮询、B 站 RSSHub 采集、服务端 PDF 提取或免费 X 搜索时才需启动：
 
-1. 下载并解压 [1.0.0 源码 ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip)。安装 **Node.js 22.13 或更新版本**后，在项目目录运行：
+1. 下载并解压 [1.0.1 源码 ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.1.zip)。安装 **Node.js 22.13 或更新版本**后，在项目目录运行：
 
    ```sh
    npm ci

@@ -24,7 +24,10 @@ type HtmlNode = ReturnType<typeof parseDocument>['children'][number];
 let nodeDocument: (() => Document) | undefined;
 
 function createOffscreenDocument(): Document {
-  if (globalThis.document?.implementation) return globalThis.document.implementation.createHTMLDocument('');
+  const implementation = typeof activeDocument !== 'undefined'
+    ? activeDocument.implementation
+    : typeof window !== 'undefined' ? window.document?.implementation : undefined;
+  if (implementation) return implementation.createHTMLDocument('');
   // Node uses Turndown's existing DOM backend for element operations on the sanitized tree.
   // Resolve at runtime so the desktop bundle can use Turndown's browser entry independently.
   if (!nodeDocument) {

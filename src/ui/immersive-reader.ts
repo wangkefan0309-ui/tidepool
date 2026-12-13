@@ -6,6 +6,7 @@ import { renderSafeReaderMarkdown } from '../core/safe-markdown';
 import type { WikiFusionApplyResult, WikiFusionPlan } from '../core/wiki-fusion';
 import { transcriptFingerprint } from '../core/youtube-subtitles';
 import { readerLanguage, uiText } from './i18n';
+import { uiDoc, uiEl } from './dom-helpers';
 
 export interface CachedWikiFusionPlan {
   attemptId?: string;
@@ -194,10 +195,7 @@ const COLOR_LABELS: Record<HighlightColorView, { zh: string; en: string }> = {
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (text) node.textContent = text;
-  return node;
+  return uiEl(tag, cls || undefined, text || undefined);
 }
 
 function isElementLike(node: unknown): node is HTMLElement {
@@ -298,7 +296,7 @@ function applyHighlightsToDom(
   resolved: readonly ResolvedAnnotationView[],
   onClickMark: (annotationIds: string[]) => void,
 ): void {
-  const doc = container.ownerDocument ?? document;
+  const doc = uiDoc(container);
   const spans = resolved
     .filter(r => (r.status === 'exact' || r.status === 'reanchored') && typeof r.start === 'number' && typeof r.end === 'number' && r.end > r.start)
     .map(r => ({ start: r.start!, end: r.end!, annotation: r.annotation }))
@@ -532,7 +530,7 @@ export class ImmersiveReader {
   private fullTextBusy = false;
   private fullTextError = '';
   private showAltSubtitleActions = false;
-  private scrollTimer?: ReturnType<typeof setTimeout>;
+  private scrollTimer?: number;
   private pendingScrollPct: number | null = null;
   private scrollWriteSeq = 0;
   private lastGuideConfigured = false;
@@ -825,7 +823,7 @@ export class ImmersiveReader {
     this.flushPendingScrollProgress();
     this.disposed = true;
     if (this.scrollTimer !== undefined) {
-      clearTimeout(this.scrollTimer);
+      window.clearTimeout(this.scrollTimer);
       this.scrollTimer = undefined;
     }
     const win = this.container.ownerDocument?.defaultView;
@@ -835,7 +833,7 @@ export class ImmersiveReader {
 
   private flushPendingScrollProgress() {
     if (this.scrollTimer !== undefined) {
-      clearTimeout(this.scrollTimer);
+      window.clearTimeout(this.scrollTimer);
       this.scrollTimer = undefined;
     }
     if (this.pendingScrollPct === null) return;
@@ -926,7 +924,7 @@ export class ImmersiveReader {
     } catch (err) {
       if (annSeq === this.annotationLoadSeq) {
         this.annotationsLoadFailed = true;
-        const msg = err instanceof Error ? err.message.trim() : String(err ?? '').trim();
+        const msg = err instanceof Error ? err.message.trim() : typeof err === 'string' ? err.trim() : '';
         this.annotationsLoadError = msg || this.t('无法读取批注数据', 'Unable to load highlights');
       }
     } finally {
@@ -1045,8 +1043,8 @@ export class ImmersiveReader {
     // Preserve custom non-scroll user bookmarks; only overwrite empty or scroll:XX% positions
     if (this.item.position && parseScrollPercent(this.item.position) === null) return;
     this.pendingScrollPct = pct;
-    if (this.scrollTimer !== undefined) clearTimeout(this.scrollTimer);
-    this.scrollTimer = setTimeout(() => {
+    if (this.scrollTimer !== undefined) window.clearTimeout(this.scrollTimer);
+    this.scrollTimer = window.setTimeout(() => {
       if (this.disposed) return;
       this.flushPendingScrollProgress();
     }, 350);
@@ -1467,7 +1465,7 @@ export class ImmersiveReader {
 
   render() {
     if (this.disposed) return;
-    const doc = this.container.ownerDocument ?? document;
+    const doc = uiDoc(this.container);
     const active = doc.activeElement;
     let focusSelector: string | null = null;
     let selStart: number | null = null;
@@ -1500,10 +1498,11 @@ export class ImmersiveReader {
       this.host.onClose();
     });
 
-    const prevBtn = this.makeIconButton('gl-text-button gl-reader-tool', 'chevron-up', '↑', this.t('上一篇 (K)', 'Previous (K)'), Boolean(this.host.nativeActions?.setIcon));
+    const hasNativeIcon = this.host.nativeActions?.setIcon ? true : false;
+    const prevBtn = this.makeIconButton('gl-text-button gl-reader-tool', 'chevron-up', '↑', this.t('上一篇 (K)', 'Previous (K)'), hasNativeIcon);
     prevBtn.addEventListener('click', () => this.host.onNavigate(-1));
 
-    const nextBtn = this.makeIconButton('gl-text-button gl-reader-tool', 'chevron-down', '↓', this.t('下一篇 (J)', 'Next (J)'), Boolean(this.host.nativeActions?.setIcon));
+    const nextBtn = this.makeIconButton('gl-text-button gl-reader-tool', 'chevron-down', '↓', this.t('下一篇 (J)', 'Next (J)'), hasNativeIcon);
     nextBtn.addEventListener('click', () => this.host.onNavigate(1));
 
     const leftSep = el('span', 'gl-toolbar-sep');
@@ -1980,8 +1979,7 @@ export class ImmersiveReader {
       this.youtubePlayerSlot!.dataset.posterVideoId = videoId;
 
       const poster = el('div', 'gl-yt-poster');
-      const thumb = document.createElement('img');
-      thumb.className = 'gl-yt-poster-img';
+      const thumb = el('img', 'gl-yt-poster-img');
       thumb.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
       thumb.alt = this.item.title;
       thumb.loading = 'lazy';
@@ -2030,8 +2028,7 @@ export class ImmersiveReader {
     this.iframeVideoId = videoId;
     const stack = el('div', 'gl-yt-embed-stack');
     const frameWrap = el('div', 'gl-yt-player-wrap');
-    const iframe = document.createElement('iframe');
-    iframe.className = 'gl-yt-iframe';
+    const iframe = el('iframe', 'gl-yt-iframe');
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
     iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&rel=0`;
     iframe.title = this.item.title;
@@ -2453,7 +2450,7 @@ export class ImmersiveReader {
     } catch (err) {
       if (seq === this.annotationLoadSeq) {
         this.annotationsLoadFailed = true;
-        const msg = err instanceof Error ? err.message.trim() : String(err ?? '').trim();
+        const msg = err instanceof Error ? err.message.trim() : typeof err === 'string' ? err.trim() : '';
         this.annotationsLoadError = msg || this.t('无法读取批注数据', 'Unable to load highlights');
       }
     } finally {

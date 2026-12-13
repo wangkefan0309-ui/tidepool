@@ -765,7 +765,7 @@ body.theme-light .gl-select { color-scheme: light; }
   flex: 1;
   min-height: 0;
 }
-.gl-main:has(.gl-split.has-reader) {
+.gl-main.has-reader {
   overflow: hidden;
   padding-bottom: 0;
 }
@@ -1156,8 +1156,8 @@ body.theme-light .gl-select { color-scheme: light; }
   .gl-topbar { padding: 0 12px; gap: 10px; }
   .gl-brand-block { display: none; }
   .gl-main { padding: 10px 12px 12px; }
-  .gl-main:has(.gl-split.has-reader) .gl-slot-tab-header,
-  .gl-main:has(.gl-split.has-reader) .gl-slot-batch-bar {
+  .gl-main.has-reader .gl-slot-tab-header,
+  .gl-main.has-reader .gl-slot-batch-bar {
     display: none;
   }
   .gl-split.has-reader {

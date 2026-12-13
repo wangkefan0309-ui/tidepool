@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { fetchVideoTranscript } from './transcript';
 import { timingSafeEqual } from 'node:crypto';
+import { clearInterval, setInterval, setTimeout } from 'node:timers';
 import { z } from 'zod';
 import { canonicalIdentity, hash, materialSchema, materialVersion, topics, webUrl } from '../core/model';
 import type { Material } from '../core/model';
@@ -52,14 +53,14 @@ export function createSourceServer(options: { directory: string; token: string; 
   // Drain it before reporting close completion to a caller that may reopen or
   // remove the same data directory.
   const closeHttp = server.close.bind(server);
-  server.close = ((callback?: (error?: Error) => void) => {
+  server.close = (callback?: (error?: Error) => void) => {
     clearInterval(timer); const stopped = Promise.all([collector.stop(),xDiscovery.stop(),freeXDiscovery.stop(),youtubeAccess.stop()]);
     closeHttp(error => { void stopped.then(() => callback?.(error), failure => {
       const reason = failure instanceof Error ? failure : new Error('采集停止失败');
       if (callback) callback(reason); else server.emit('error', reason);
     }); });
     return server;
-  }) as typeof server.close;
+  };
   async function handle(request: IncomingMessage, response: ServerResponse) {
     response.setHeader('Cache-Control', 'no-store'); response.setHeader('X-Content-Type-Options', 'nosniff');
     const expected = Buffer.from(`Bearer ${options.token}`), received = Buffer.from(request.headers.authorization ?? '');

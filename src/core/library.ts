@@ -9,6 +9,7 @@ import type { FullTextResult, MaterialKey } from './phase35-contract';
 import { publicationItems } from './subscription-days';
 import { articleMatches } from './reading-preferences';
 import { assembleItem, checkBodyPath, PoolBodies, poolIndexSchema, summarizeItem, type PoolIndex, type ReadingItemSummary } from './pool-storage';
+import { field } from './structured';
 export { estimateMinutes } from './daily';
 
 const legacyByline = '---\nauthor: Silas\n---\n\n';
@@ -47,11 +48,11 @@ export class ReadingLibrary {
   private async load(): Promise<PoolIndex> {
     if (this.state) return this.state;
     const contents = await this.files.read(this.indexPath);
-    const raw = contents === null ? { schema: 2, items: [] } : JSON.parse(contents);
+    const raw: unknown = contents === null ? { schema: 2, items: [] } : JSON.parse(contents);
     let candidate: PoolIndex;
     const legacyBodies = new Map<string, string>();
     let legacySnapshot: string | null = null;
-    if (raw?.schema === 1) {
+    if (field(raw, 'schema') === 1) {
       const legacy = stateSchema.parse(raw);
       legacySnapshot = contents;
       const summarize = async (item: ReadingItem) => {

@@ -1,3 +1,5 @@
+import { scheduleTimeout } from './timers';
+
 export type DirectFetchErrorCode =
   | 'network' | 'timeout' | 'rate_limit' | 'auth' | 'not_found'
   | 'too_large' | 'unsafe_url' | 'parse' | 'empty' | 'storage';
@@ -302,11 +304,11 @@ export async function safeFetch(rawUrl: string, transport: HttpTransport, option
     const remaining = Math.ceil(timeoutMs - (performance.now() - started));
     if (remaining <= 0) throw new DirectFetchError('timeout', url.href);
     const requestHeaders = Object.fromEntries(Object.entries(headers).filter(([name]) => redirects === 0 || publicHeaders.has(name)));
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancelTimeout: (() => void) | undefined;
     let response: DirectFetchResponse;
     try {
       const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new DirectFetchError('timeout', url.href)), remaining);
+        cancelTimeout = scheduleTimeout(() => reject(new DirectFetchError('timeout', url.href)), remaining);
       });
       response = await Promise.race([
         deadline,
@@ -324,7 +326,7 @@ export async function safeFetch(rawUrl: string, transport: HttpTransport, option
       const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
       throw new DirectFetchError(timedOut ? 'timeout' : 'network', url.href);
     } finally {
-      if (timer !== undefined) clearTimeout(timer);
+      cancelTimeout?.();
     }
     const finalUrl = assertSafeUrl(response.url, allowLoopback);
     if (finalUrl.href !== url.href) throw new DirectFetchError('unsafe_url', finalUrl.href, '请求适配器必须逐跳交回重定向。');

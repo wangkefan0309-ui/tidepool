@@ -1,6 +1,7 @@
 import { request as httpsRequest } from 'node:https';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { clearTimeout, setTimeout } from 'node:timers';
 import { z } from 'zod';
 import { canonicalIdentity, hash } from '../core/model';
 import { candidateSchema, explorationRequestSchema, searchResultSchema, type ExplorationCandidate, type ExplorationSearchResult } from '../core/exploration';

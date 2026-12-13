@@ -1,6 +1,7 @@
-import { asList, asText, field } from '../core/structured';
+import { asList, asText, field, toError } from '../core/structured';
 import { z } from 'zod';
 import { request as httpsRequest } from 'node:https';
+import { clearTimeout, setTimeout } from 'node:timers';
 import type { FileStore } from '../core/model';
 import type { CollectionScope } from '../core/subscriptions';
 import { beijingDate } from '../core/daily';
@@ -46,7 +47,13 @@ export const requestYoutubeApi: YoutubeApiRequest = async (resource, parameters,
       response.on('error', () => reject(Error('官方接口响应中断')));
     });
     const timer = setTimeout(() => request.destroy(Error('官方接口读取超时')), 20_000);
-    request.on('close', () => clearTimeout(timer)); request.on('error', e => reject(signal?.aborted ? signal.reason : Error((e as Error).message === '官方接口读取超时' ? '官方接口读取超时' : '官方接口连接失败'))); request.end();
+    request.on('close', () => clearTimeout(timer));
+    request.on('error', error => {
+      reject(signal?.aborted ? toError(signal.reason) : new Error(
+        error.message === '官方接口读取超时' ? '官方接口读取超时' : '官方接口连接失败',
+      ));
+    });
+    request.end();
   });
 };
 
