@@ -11,7 +11,7 @@
 
 ## 手动安装（GitHub Releases）
 
-1. 从 [GitHub Releases](https://github.com/wangkefan0309-ui/guanlan/releases/latest) 下载同一版本的 `main.js`、`manifest.json` 和 `styles.css`。
+1. 从 [GitHub Releases](https://github.com/wangkefan0309-ui/tidepool/releases/latest) 下载同一版本的 `main.js`、`manifest.json` 和 `styles.css`。
 2. 放入当前 Vault 的 `<vault.configDir>/plugins/source-workbench/` 目录（通常为 `.obsidian/plugins/source-workbench/`）。
 3. 替换已有安装前，建议先保存未保存草稿、关闭插件并备份旧程序与 `data.json`；替换完成后重新启用插件。
 

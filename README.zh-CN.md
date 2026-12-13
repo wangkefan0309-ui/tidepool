@@ -100,7 +100,7 @@
 
 v1.0.0 默认不需要伴侣服务。只有在需要后台定时轮询、B 站 RSSHub 采集、服务端 PDF 提取或免费 X 搜索时才需启动：
 
-1. 下载并解压 [1.0.0 源码 ZIP](https://github.com/wangkefan0309-ui/guanlan/archive/refs/tags/1.0.0.zip)。安装 **Node.js 22.13 或更新版本**后，在项目目录运行：
+1. 下载并解压 [1.0.0 源码 ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip)。安装 **Node.js 22.13 或更新版本**后，在项目目录运行：
 
    ```sh
    npm ci
@@ -114,7 +114,7 @@ v1.0.0 默认不需要伴侣服务。只有在需要后台定时轮询、B 站 R
 <details>
 <summary>从 GitHub Releases 手动安装</summary>
 
-从 [GitHub Releases](https://github.com/wangkefan0309-ui/guanlan/releases/latest) 下载 `manifest.json`、`main.js`、`styles.css`，放入 Vault 内 `.obsidian/plugins/source-workbench/` 目录，再在第三方插件列表中启用 **Tidepool**。如需自行构建，运行 `npm ci && npm run build`，产物在 `dist/plugin/`。 [安装与更新说明](docs/plugin-updates.md)
+从 [GitHub Releases](https://github.com/wangkefan0309-ui/tidepool/releases/latest) 下载 `manifest.json`、`main.js`、`styles.css`，放入 Vault 内 `.obsidian/plugins/source-workbench/` 目录，再在第三方插件列表中启用 **Tidepool**。如需自行构建，运行 `npm ci && npm run build`，产物在 `dist/plugin/`。 [安装与更新说明](docs/plugin-updates.md)
 
 </details>
 

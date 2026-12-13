@@ -100,7 +100,7 @@
 
 v1.0.0에서는 일반적으로 보조 서버가 필요하지 않습니다. 백그라운드 상시 폴링, Bilibili RSSHub, 서버 PDF 추출, X 검색이 필요할 때만 실행하세요.
 
-1. [1.0.0 소스 ZIP](https://github.com/wangkefan0309-ui/guanlan/archive/refs/tags/1.0.0.zip)을 풀고 **Node.js 22.13 이상**에서 다음을 실행합니다.
+1. [1.0.0 소스 ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip)을 풀고 **Node.js 22.13 이상**에서 다음을 실행합니다.
 
    ```sh
    npm ci
@@ -114,7 +114,7 @@ v1.0.0에서는 일반적으로 보조 서버가 필요하지 않습니다. 백�
 <details>
 <summary>GitHub Releases에서 수동 설치하기</summary>
 
-[GitHub Releases](https://github.com/wangkefan0309-ui/guanlan/releases/latest)에서 `manifest.json`, `main.js`, `styles.css`를 내려받아 Vault 안의 `.obsidian/plugins/source-workbench/`에 복사한 뒤 **Tidepool**을 활성화하세요. 소스에서 직접 빌드하려면 `npm ci && npm run build`를 실행합니다(`dist/plugin/`에 생성). [업데이트 안내(중국어)](docs/plugin-updates.md)
+[GitHub Releases](https://github.com/wangkefan0309-ui/tidepool/releases/latest)에서 `manifest.json`, `main.js`, `styles.css`를 내려받아 Vault 안의 `.obsidian/plugins/source-workbench/`에 복사한 뒤 **Tidepool**을 활성화하세요. 소스에서 직접 빌드하려면 `npm ci && npm run build`를 실행합니다(`dist/plugin/`에 생성). [업데이트 안내(중국어)](docs/plugin-updates.md)
 
 </details>
 

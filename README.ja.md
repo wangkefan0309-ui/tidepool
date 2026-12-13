@@ -100,7 +100,7 @@
 
 v1.0.0 では通常、補助サービスは不要です。常駐ポーリング、Bilibili RSSHub、X 検索などを使う場合のみ実行してください。
 
-1. [1.0.0 のソース ZIP](https://github.com/wangkefan0309-ui/guanlan/archive/refs/tags/1.0.0.zip) を展開し、**Node.js 22.13 以降**で次を実行します。
+1. [1.0.0 のソース ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip) を展開し、**Node.js 22.13 以降**で次を実行します。
 
    ```sh
    npm ci
@@ -114,7 +114,7 @@ v1.0.0 では通常、補助サービスは不要です。常駐ポーリング�
 <details>
 <summary>GitHub Releases からの手動インストール</summary>
 
-[GitHub Releases](https://github.com/wangkefan0309-ui/guanlan/releases/latest) から `manifest.json`、`main.js`、`styles.css` をダウンロードし、Vault 内の `.obsidian/plugins/source-workbench/` に配置して **Tidepool** を有効にします。ソースからのビルドは `npm ci && npm run build`（出力先：`dist/plugin/`）です。 [更新ガイド（中国語）](docs/plugin-updates.md)
+[GitHub Releases](https://github.com/wangkefan0309-ui/tidepool/releases/latest) から `manifest.json`、`main.js`、`styles.css` をダウンロードし、Vault 内の `.obsidian/plugins/source-workbench/` に配置して **Tidepool** を有効にします。ソースからのビルドは `npm ci && npm run build`（出力先：`dist/plugin/`）です。 [更新ガイド（中国語）](docs/plugin-updates.md)
 
 </details>
 

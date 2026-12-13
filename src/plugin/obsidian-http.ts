@@ -31,7 +31,7 @@ const BLOCKED_REQUEST_HEADERS = new Set([
 
 function sanitizeHeaders(url: URL, headers?: Record<string, string>): Record<string, string> {
   const clean: Record<string, string> = {
-    'User-Agent': 'Tidepool/1.0 (+https://github.com/wangkefan0309-ui/guanlan)',
+    'User-Agent': 'Tidepool/1.0 (+https://github.com/wangkefan0309-ui/tidepool)',
     'Accept-Encoding': 'gzip, deflate, br',
   };
   if (!headers) return clean;

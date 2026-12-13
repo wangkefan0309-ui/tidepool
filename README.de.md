@@ -100,7 +100,7 @@ Du entscheidest, was aktiv ist – kein Cloud-Zwang, kein Lock-in, keine Telemet
 
 Für die meisten Nutzer ist der Companion-Dienst in v1.0.0 nicht mehr nötig. Nutze ihn nur, wenn du unbeaufsichtigtes Polling bei geschlossenem Obsidian, Bilibili RSSHub, serverseitige PDF-Extraktion oder X-Suche benötigst:
 
-1. Lade das [1.0.0-Quellcode-ZIP](https://github.com/wangkefan0309-ui/guanlan/archive/refs/tags/1.0.0.zip) herunter und starte mit **Node.js 22.13+**:
+1. Lade das [1.0.0-Quellcode-ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip) herunter und starte mit **Node.js 22.13+**:
 
    ```sh
    npm ci
@@ -114,7 +114,7 @@ Für die meisten Nutzer ist der Companion-Dienst in v1.0.0 nicht mehr nötig. Nu
 <details>
 <summary>Manuelle Installation über GitHub Releases</summary>
 
-Lade aus [GitHub Releases](https://github.com/wangkefan0309-ui/guanlan/releases/latest) `manifest.json`, `main.js` und `styles.css` in `<vault>/.obsidian/plugins/source-workbench/` und aktiviere **Tidepool** unter Community-Plugins. Für einen eigenen Build: `npm ci && npm run build` (Ausgabe in `dist/plugin/`). [Update-Hinweis (Chinesisch)](docs/plugin-updates.md)
+Lade aus [GitHub Releases](https://github.com/wangkefan0309-ui/tidepool/releases/latest) `manifest.json`, `main.js` und `styles.css` in `<vault>/.obsidian/plugins/source-workbench/` und aktiviere **Tidepool** unter Community-Plugins. Für einen eigenen Build: `npm ci && npm run build` (Ausgabe in `dist/plugin/`). [Update-Hinweis (Chinesisch)](docs/plugin-updates.md)
 
 </details>
 

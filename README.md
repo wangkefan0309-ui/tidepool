@@ -100,7 +100,7 @@ You decide which features to enable. Nothing forces a paid subscription or cloud
 
 Most users do not need the companion service in v1.0.0. Run it only if you want unattended background polling while Obsidian is closed, Bilibili RSSHub integration, PDF extraction via server, or optional X search:
 
-1. Download and extract the [1.0.0 source ZIP](https://github.com/wangkefan0309-ui/guanlan/archive/refs/tags/1.0.0.zip). With **Node.js 22.13 or later**, run:
+1. Download and extract the [1.0.0 source ZIP](https://github.com/wangkefan0309-ui/tidepool/archive/refs/tags/1.0.0.zip). With **Node.js 22.13 or later**, run:
 
    ```sh
    npm ci
@@ -114,7 +114,7 @@ Most users do not need the companion service in v1.0.0. Run it only if you want 
 <details>
 <summary>Manual installation from GitHub Releases</summary>
 
-From [GitHub Releases](https://github.com/wangkefan0309-ui/guanlan/releases/latest), download `manifest.json`, `main.js`, and `styles.css` into `<vault>/.obsidian/plugins/source-workbench/` and enable **Tidepool** under Community plugins. To build from source, run `npm ci && npm run build` and copy the files from `dist/plugin/`. [Update guide](docs/plugin-updates.md)
+From [GitHub Releases](https://github.com/wangkefan0309-ui/tidepool/releases/latest), download `manifest.json`, `main.js`, and `styles.css` into `<vault>/.obsidian/plugins/source-workbench/` and enable **Tidepool** under Community plugins. To build from source, run `npm ci && npm run build` and copy the files from `dist/plugin/`. [Update guide](docs/plugin-updates.md)
 
 </details>
 
